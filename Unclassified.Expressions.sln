@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.12.35707.178
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Unclassified.Expressions", "Unclassified.Expressions\Unclassified.Expressions.csproj", "{D1BD921E-CA81-4981-9C34-0BB67431C88F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Unclassified.Expressions.Benchmarks", "Unclassified.Expressions.Benchmarks\Unclassified.Expressions.Benchmarks.csproj", "{A3A9A843-C471-4E3C-9ED7-2DC4F01F4CDC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Unclassified.Expressions.UnitTests", "Unclassified.Expressions.UnitTests\Unclassified.Expressions.UnitTests.csproj", "{144971D8-F145-43BB-BF56-1CD0FABB8BC5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D1BD921E-CA81-4981-9C34-0BB67431C88F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D1BD921E-CA81-4981-9C34-0BB67431C88F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D1BD921E-CA81-4981-9C34-0BB67431C88F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D1BD921E-CA81-4981-9C34-0BB67431C88F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A3A9A843-C471-4E3C-9ED7-2DC4F01F4CDC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A3A9A843-C471-4E3C-9ED7-2DC4F01F4CDC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A3A9A843-C471-4E3C-9ED7-2DC4F01F4CDC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A3A9A843-C471-4E3C-9ED7-2DC4F01F4CDC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{144971D8-F145-43BB-BF56-1CD0FABB8BC5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{144971D8-F145-43BB-BF56-1CD0FABB8BC5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{144971D8-F145-43BB-BF56-1CD0FABB8BC5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{144971D8-F145-43BB-BF56-1CD0FABB8BC5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

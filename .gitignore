@@ -1,0 +1,33 @@
+# User-specific files
+.vs/
+*.user
+
+# Build results
+artifacts
+[Bb]in/
+[Oo]bj/
+
+# MSTest test results
+[Tt]est[Rr]esult*/
+
+# Others
+*.tmp
+*.log
+*~
+~$*
+*.pfx
+*.ppk
+*.p12
+*.bak
+.internal
+.local
+.tmp
+
+# ReSharper is a .NET coding add-in
+*.DotSettings.user
+
+# Windows/other detritus
+[Tt]humbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+.DS_Store
