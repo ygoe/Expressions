@@ -33,11 +33,80 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 			return new DoubleOrString((double)node);
 		}
 		string? str = System.Convert.ToString(value, CultureInfo.InvariantCulture);
-		if (double.TryParse(str, CultureInfo.InvariantCulture, out d))
+		if (TryParseNumber(str, out d))
 		{
 			return new DoubleOrString(d, str);
 		}
 		return new DoubleOrString(str);
+	}
+
+	/// <summary>
+	/// Parses a finite number from a string with a point or a comma as decimal separator.
+	/// </summary>
+	/// <param name="str">The string to parse.</param>
+	/// <param name="number">The parsed number, or 0 if the string is no number.</param>
+	/// <returns>true if the string is a number; otherwise, false.</returns>
+	/// <remarks>
+	/// White space around the number, a sign and an exponent are accepted. Thousands separators
+	/// are not supported, so a string with more than one separator, like "1,000.5" or "1.000.000",
+	/// is no number, and "1,000" is the number 1. Neither are the names of infinity and NaN.
+	/// </remarks>
+	public static bool TryParseNumber(string? str, out double number)
+	{
+		number = 0;
+		if (string.IsNullOrWhiteSpace(str))
+			return false;
+		int separatorCount = 0;
+		foreach (char ch in str)
+		{
+			if (ch is '.' or ',')
+				separatorCount++;
+		}
+		if (separatorCount > 1)
+			return false;
+		if (!double.TryParse(
+			str.Replace(',', '.'),
+			NumberStyles.Float,
+			CultureInfo.InvariantCulture,
+			out double parsedNumber))
+		{
+			return false;
+		}
+		if (!double.IsFinite(parsedNumber))
+			return false;
+		number = parsedNumber;
+		return true;
+	}
+
+	/// <summary>
+	/// Compares two values the way the comparison operators of an expression do.
+	/// </summary>
+	/// <param name="left">The first value to compare.</param>
+	/// <param name="right">The second value to compare.</param>
+	/// <returns>A negative number if <paramref name="left"/> is less than <paramref name="right"/>,
+	///   0 if they are equal, a positive number if <paramref name="left"/> is greater, or null if
+	///   one of the values is null and the other is not.</returns>
+	/// <remarks>
+	/// <para>
+	/// Two values that both have a number value, including numeric strings, are compared as
+	/// numbers. If one of them is a string without a number value, like the result of a string
+	/// function, both are compared as strings, ordinally and a numeric string with its original
+	/// text. So a value that an expression has made a string on purpose stays a string, while the
+	/// numeric strings of literals and devices count as numbers.
+	/// </para>
+	/// <para>
+	/// This is no equality in terms of <see cref="Equals(DoubleOrString)"/>, which also tells the
+	/// kinds of values apart and has to stay transitive: 5 is equal to the numeric string "5.0",
+	/// and that is equal to the string "5.0", but 5 is not equal to the string "5.0".
+	/// </para>
+	/// </remarks>
+	public static int? CompareValues(DoubleOrString left, DoubleOrString right)
+	{
+		if (left.IsNumber && right.IsNumber)
+			return left.Number.CompareTo(right.Number);
+		if (left.IsNull || right.IsNull)
+			return left.IsNull && right.IsNull ? 0 : null;
+		return string.CompareOrdinal(left.GetString(), right.GetString());
 	}
 
 	/// <summary>
@@ -78,8 +147,12 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	public double Number { get; }
 
 	/// <summary>
-	/// Gets the string that represents the value if it's not a number, or null.
+	/// Gets the string value, or the original text of a numeric string; null for a number without
+	/// text and for the null value.
 	/// </summary>
+	/// <remarks>
+	/// Use <see cref="GetString"/> to get a text for every value, including a number without text.
+	/// </remarks>
 	public string? String { get; }
 
 	/// <summary>
@@ -98,20 +171,49 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	public bool IsNullOrEmpty => !IsNumber && string.IsNullOrEmpty(String);
 
 	/// <summary>
-	/// Gets the rounded integer number that represents the value, if possible; otherwise .
+	/// Gets the rounded integer number that represents the value, if possible; otherwise throws an
+	/// <see cref="InvalidOperationException"/>.
 	/// </summary>
-	public int Integer => IsNumber ? (int)Math.Round(Number) : throw new InvalidOperationException("Value is not a number.");
+	/// <remarks>
+	/// Like <see cref="GetNumber()"/>, this parses a string value without a number value.
+	/// </remarks>
+	public int Integer => TryGetNumber(out double number) ?
+		(int)Math.Round(number) :
+		throw new InvalidOperationException("Value is not a number.");
+
+	/// <summary>
+	/// Gets the number that represents the value, parsing a string value without a number value.
+	/// </summary>
+	/// <param name="number">The number, or 0 if the value is no number.</param>
+	/// <returns>true if the value is a number; otherwise, false.</returns>
+	/// <remarks>
+	/// A string without a number value, like the result of a string function, still counts as
+	/// number where only a number makes sense. Only the operators that also accept strings, like
+	/// + and *, and comparisons treat it as string.
+	/// </remarks>
+	public bool TryGetNumber(out double number)
+	{
+		if (IsNumber)
+		{
+			number = Number;
+			return true;
+		}
+		return TryParseNumber(String, out number);
+	}
 
 	/// <summary>
 	/// Returns the number value and throws an exception if the value is not a number.
 	/// </summary>
 	/// <returns>The number value.</returns>
 	/// <exception cref="FormatException">When the value is not a number.</exception>
+	/// <remarks>
+	/// Like <see cref="TryGetNumber"/>, this parses a string value without a number value.
+	/// </remarks>
 	public double GetNumber()
 	{
-		if (!IsNumber)
+		if (!TryGetNumber(out double number))
 			throw new FormatException($"Value \"{String}\" cannot be interpreted as number.");
-		return Number;
+		return number;
 	}
 
 	/// <summary>
@@ -120,11 +222,14 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	/// <param name="lineCol">The line and column to include in the exception message.</param>
 	/// <returns>The number value.</returns>
 	/// <exception cref="FormatException">When the value is not a number.</exception>
+	/// <remarks>
+	/// Like <see cref="TryGetNumber"/>, this parses a string value without a number value.
+	/// </remarks>
 	public double GetNumber(LineCol lineCol)
 	{
-		if (!IsNumber)
+		if (!TryGetNumber(out double number))
 			throw new FormatException($"Value \"{String}\" cannot be interpreted as number in line {lineCol.Line}, column {lineCol.Column}.");
-		return Number;
+		return number;
 	}
 
 	/// <summary>
@@ -149,7 +254,8 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	}
 
 	/// <summary>
-	/// Returns the string value, converting a number value to a string.
+	/// Returns the string value, converting a number value to a string where no original text is
+	/// available.
 	/// </summary>
 	/// <returns>The string value.</returns>
 	public string? GetString()
@@ -182,7 +288,8 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 
 	/// <inheritdoc/>
 	[ExcludeFromCodeCoverage(Justification = "Behaviour not publicly specified")]
-	public override int GetHashCode() => HashCode.Combine(Number, String);
+	public override int GetHashCode() =>
+		IsNumber ? Number.GetHashCode() : String?.GetHashCode() ?? 0;
 
 	/// <summary>
 	/// Converts a double number to a <see cref="DoubleOrString"/> instance.

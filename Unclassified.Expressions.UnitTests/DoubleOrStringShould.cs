@@ -90,11 +90,80 @@ public sealed class DoubleOrStringShould
 	[TestMethod]
 	[DataRow(12.5, 12.5)]
 	[DataRow("12.5", 12.5)]
+	[DataRow("12,5", 12.5)]
 	public void GetNumber(object? value, double number)
 	{
 		var dos = DoubleOrString.Convert(value);
 
 		Assert.AreEqual(number, dos.GetNumber());
+	}
+
+	[TestMethod]
+	public void GetNumberOfStringWithoutNumberValue()
+	{
+		var dos = new DoubleOrString("12.7");
+
+		Assert.IsTrue(dos.TryGetNumber(out double number));
+		Assert.AreEqual(12.7, number);
+		Assert.AreEqual(12.7, dos.GetNumber());
+		Assert.AreEqual(13, dos.Integer);
+		Assert.IsFalse(dos.IsNumber);
+	}
+
+	[TestMethod]
+	[DataRow("1.5", 1.5)]
+	[DataRow("1,5", 1.5)]
+	[DataRow(" -2,5e3 ", -2500.0)]
+	[DataRow("+5", 5.0)]
+	[DataRow("1,000", 1.0)]
+	public void ParseNumber(string str, double expected)
+	{
+		bool isNumber = DoubleOrString.TryParseNumber(str, out double number);
+
+		Assert.IsTrue(isNumber);
+		Assert.AreEqual(expected, number);
+	}
+
+	[TestMethod]
+	[DataRow(null)]
+	[DataRow(" ")]
+	[DataRow("abc")]
+	[DataRow("0x10")]
+	[DataRow("1,000.5")]
+	[DataRow("1.000,5")]
+	[DataRow("1.000.000")]
+	[DataRow("1,,5")]
+	[DataRow("Infinity")]
+	[DataRow("NaN")]
+	[DataRow("1e400")]
+	public void RejectNoNumber(string? str)
+	{
+		bool isNumber = DoubleOrString.TryParseNumber(str, out _);
+
+		Assert.IsFalse(isNumber);
+	}
+
+	public static IEnumerable<object?[]> CompareValuesRows =>
+	[
+		[new DoubleOrString(5), DoubleOrString.Convert("5.0"), 0],
+		[new DoubleOrString(2), DoubleOrString.Convert("10"), -1],
+		[DoubleOrString.Convert("5.0"), new DoubleOrString("5.0"), 0],
+		[new DoubleOrString(5), new DoubleOrString("5.0"), -1],
+		[new DoubleOrString(10), new DoubleOrString("9"), -1],
+		[new DoubleOrString("B"), new DoubleOrString("a"), -1],
+		[new DoubleOrString("b"), new DoubleOrString("a"), 1],
+		[DoubleOrString.Null, DoubleOrString.Null, 0],
+		[DoubleOrString.Null, new DoubleOrString(""), null],
+		[new DoubleOrString(5), DoubleOrString.Null, null],
+	];
+
+	[TestMethod]
+	[DynamicData(nameof(CompareValuesRows))]
+	public void CompareValues(DoubleOrString left, DoubleOrString right, int? expectedSign)
+	{
+		int? result = DoubleOrString.CompareValues(left, right);
+
+		Assert.AreEqual(expectedSign, result != null ? Math.Sign((int)result) : null);
 	}
 
 	[TestMethod]
@@ -138,6 +207,18 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(false, da.Equals(this));
 		Assert.AreEqual(equals, da == db);
 		Assert.AreEqual(!equals, da != db);
+	}
+
+	[TestMethod]
+	[DataRow(5.0, "5.0")]
+	[DataRow("abc", "abc")]
+	public void HaveEqualHashCodesWhenEqual(object? a, object? b)
+	{
+		var da = DoubleOrString.Convert(a);
+		var db = DoubleOrString.Convert(b);
+
+		Assert.AreEqual(da, db);
+		Assert.AreEqual(da.GetHashCode(), db.GetHashCode());
 	}
 
 	[TestMethod]

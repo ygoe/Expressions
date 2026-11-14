@@ -21,14 +21,6 @@ public class GreaterThanOrEqualOpNode : BinaryOpNode
 	{
 		DoubleOrString leftValue = Left.Evaluate(context);
 		DoubleOrString rightValue = Right.Evaluate(context);
-		if (leftValue.IsNumber)
-		{
-			if (rightValue.IsNumber)
-			{
-				return BooleanToDouble(leftValue.Number >= rightValue.Number);
-			}
-			return BooleanToDouble(leftValue.GetString()!.CompareTo(rightValue.String) >= 0);
-		}
-		return BooleanToDouble(leftValue.String?.CompareTo(rightValue.GetString()) >= 0);
+		return BooleanToDouble(DoubleOrString.CompareValues(leftValue, rightValue) >= 0);
 	}
 }

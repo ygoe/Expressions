@@ -148,6 +148,10 @@ public sealed class ParserShouldEvaluate
 	[DataRow(@"""a"" >= ""a""", 1.0)]
 	[DataRow(@"""b"" >= ""aa""", 1.0)]
 	[DataRow(@"null >= ""bb""", 0.0)]
+	[DataRow(@"""bb"" > null", 0.0)]
+	[DataRow(@"null == null", 1.0)]
+	[DataRow(@"null != null", 0.0)]
+	[DataRow(@"1.5 == ""1,5""", 1.0)]
 	public void StringComparisons(string expression, object? expectedResult)
 	{
 		var tokens = GetFirstTokens(expression);
@@ -199,6 +203,30 @@ public sealed class ParserShouldEvaluate
 		var context = new EvaluationContext();
 		context.Variables["a"] = 1;
 		context.Variables["b"] = 2;
+
+		DoubleOrString actualResult = ast.Evaluate(context);
+
+		DoubleOrString expectedResult =
+			expectedValue is double d ?
+			new DoubleOrString(d) :
+			new DoubleOrString(expectedValue as string);
+		Assert.AreEqual(expectedResult, actualResult);
+	}
+
+	[TestMethod]
+	[DataRow("text - 1", 4.0)]
+	[DataRow("text + 1", "5.01")]
+	[DataRow("text * 2", "5.05.0")]
+	[DataRow("text == 5", 0.0)]
+	[DataRow(@"text == ""5.0""", 1.0)]
+	[DataRow("text < 10", 0.0)]
+	public void StringWithoutNumberValue(string expression, object? expectedValue)
+	{
+		var tokens = GetFirstTokens(expression);
+		var parser = new Parser(tokens);
+		var ast = parser.ParseExpression();
+		var context = new EvaluationContext();
+		context.Variables["text"] = new DoubleOrString("5.0");
 
 		DoubleOrString actualResult = ast.Evaluate(context);
 
