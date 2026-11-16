@@ -65,6 +65,8 @@ Operators largely follow the [C# language specification](https://learn.microsoft
 | 12         | `||`     | Conditional logic OR (boolean evaluation)
 | 13         | `??`     | Coalescing
 
+The operators `&&`, `||` and `??` evaluate their right operand only if the left operand does not already decide the result, like in C#: `&&` skips it if the left operand is false, `||` skips it if the left operand is true, and `??` skips it if the left operand is not null. An error in a skipped operand, such as a failing function call, does not fail the evaluation. All other binary operators evaluate both operands.
+
 ## Unary operators
 
 | Operator | Description |
@@ -90,6 +92,8 @@ For expression evaluation, functions can be defined in a context class. Function
 Specifying a function name with parentheses and optionally arguments in the expression calls the registered function and results in its return value.
 
 Functions can have a variable number of arguments. The parser will not check that the arguments match the function. Instead, the registered function receives the number of arguments and a sequence of their values and can decide on its own what to do with them. It may throw an error if it cannot handle the provided input.
+
+The arguments are evaluated lazily: each argument is evaluated when the function first accesses it, and its value is remembered for further accesses. The sequence is an `IReadOnlyList<DoubleOrString>`, so a function can access the arguments by index and skip those it does not need, for example the branches of a conditional function that are not taken. An argument that is never accessed is never evaluated, and an error in it does not fail the evaluation. Enumerating the sequence evaluates the arguments in order as it proceeds.
 
 The functions are registered in the `EvaluationContext` class. Currently there are no functions predefined by the parser.
 

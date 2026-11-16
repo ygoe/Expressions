@@ -352,6 +352,69 @@ public sealed class ParserShouldEvaluate
 	}
 
 	[TestMethod]
+	[DataRow("0 && fail()", 0.0)]
+	[DataRow(@""""" && fail()", 0.0)]
+	[DataRow("null && fail()", 0.0)]
+	[DataRow("2 || fail()", 1.0)]
+	[DataRow(@"""a"" || fail()", 1.0)]
+	[DataRow("0 ?? fail()", 0.0)]
+	[DataRow(@""""" ?? fail()", "")]
+	public void SkipRightOperandOfDecidedOperator(string expression, object? expectedResult)
+	{
+		var context = CreateLazinessTestContext();
+
+		DoubleOrString actualResult = EvaluateExpression(expression, context);
+
+		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
+	}
+
+	[TestMethod]
+	[DataRow("1 && fail()")]
+	[DataRow("0 || fail()")]
+	[DataRow("0 ^^ fail()")]
+	[DataRow("null ?? fail()")]
+	public void EvaluateRightOperandOfUndecidedOperator(string expression)
+	{
+		var context = CreateLazinessTestContext();
+
+		Assert.Throws<ExpressionEvaluationException>(() => EvaluateExpression(expression, context));
+	}
+
+	[TestMethod]
+	public void SkipFunctionArgumentNotAccessed()
+	{
+		var context = CreateLazinessTestContext();
+
+		DoubleOrString actualResult = EvaluateExpression("pick(1, fail(), 5)", context);
+
+		Assert.AreEqual(new DoubleOrString(5.0), actualResult);
+	}
+
+	[TestMethod]
+	public void FailWithInnermostFunctionOnAccessedFailingArgument()
+	{
+		var context = CreateLazinessTestContext();
+
+		var ex = Assert.Throws<ExpressionEvaluationException>(
+			() => EvaluateExpression("pick(0, fail(), 5)", context));
+
+		Assert.IsInstanceOfType<InvalidOperationException>(ex.InnerException);
+		StringAssert.Contains(ex.Message, "\"fail\"");
+	}
+
+	[TestMethod]
+	public void EvaluateFunctionArgumentOnlyOnce()
+	{
+		var context = CreateLazinessTestContext();
+		context.Variables["n"] = 0;
+
+		DoubleOrString actualResult = EvaluateExpression("twice(n = n + 1)", context);
+
+		Assert.AreEqual(new DoubleOrString(2.0), actualResult);
+		Assert.AreEqual(new DoubleOrString(1.0), context.Variables["n"]);
+	}
+
+	[TestMethod]
 	[DataRow("$11", 2.0)]
 	[DataRow("$12!", 3.0)]
 	[DataRow("5 + #23", 9.0)]
@@ -393,5 +456,36 @@ public sealed class ParserShouldEvaluate
 		}
 
 		Assert.AreEqual(65.0, context.Variables["x"]);
+	}
+
+	/// <summary>
+	/// Creates a context with functions that show which arguments are evaluated: <c>fail()</c>
+	/// throws, <c>pick(i, …)</c> returns argument i + 1 by index, and <c>twice(x)</c> returns the
+	/// sum of reading its argument twice.
+	/// </summary>
+	private static EvaluationContext CreateLazinessTestContext()
+	{
+		var context = new EvaluationContext();
+		context.Functions["fail"] = (argCount, args) =>
+			throw new InvalidOperationException("Evaluated.");
+		context.Functions["pick"] = (argCount, args) =>
+		{
+			var argsList = (IReadOnlyList<DoubleOrString>)args;
+			return argsList[(int)argsList[0].Number + 1];
+		};
+		context.Functions["twice"] = (argCount, args) =>
+		{
+			var argsList = (IReadOnlyList<DoubleOrString>)args;
+			return argsList[0].Number + argsList[0].Number;
+		};
+		return context;
+	}
+
+	private static DoubleOrString EvaluateExpression(string expression, EvaluationContext context)
+	{
+		var tokens = GetFirstTokens(expression);
+		var parser = new Parser(tokens);
+		var ast = parser.ParseExpression();
+		return ast.Evaluate(context);
 	}
 }

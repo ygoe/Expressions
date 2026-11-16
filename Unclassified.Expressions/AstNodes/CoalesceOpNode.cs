@@ -17,10 +17,13 @@ public class CoalesceOpNode : BinaryOpNode
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>
+	/// The right operand is only evaluated if the left operand is null, so an error in it does not
+	/// fail the evaluation otherwise.
+	/// </remarks>
 	public override DoubleOrString Evaluate(EvaluationContext context)
 	{
 		DoubleOrString leftValue = Left.Evaluate(context);
-		DoubleOrString rightValue = Right.Evaluate(context);
-		return leftValue.IsNumber || leftValue.String != null ? leftValue : rightValue;
+		return leftValue.IsNumber || leftValue.String != null ? leftValue : Right.Evaluate(context);
 	}
 }

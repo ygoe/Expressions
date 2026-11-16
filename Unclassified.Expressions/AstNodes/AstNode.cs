@@ -44,4 +44,13 @@ public abstract class AstNode
 	/// <param name="value">The value to convert.</param>
 	/// <returns>1, if the <paramref name="value"/> is true; 0, if it is false.</returns>
 	protected static double BooleanToDouble(bool value) => value ? 1.0 : 0.0;
+
+	/// <summary>
+	/// Interprets a value as boolean for the boolean operators.
+	/// </summary>
+	/// <param name="value">The value to interpret.</param>
+	/// <returns>true, if the <paramref name="value"/> is a number other than 0 or a non-empty string;
+	///   otherwise, false.</returns>
+	protected static bool IsTrue(DoubleOrString value) =>
+		value.IsNumber ? value.Number != 0 : value.String?.Length > 0;
 }

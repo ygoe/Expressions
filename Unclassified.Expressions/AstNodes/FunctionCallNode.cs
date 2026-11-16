@@ -29,6 +29,11 @@ public class FunctionCallNode : AstNode
 	public List<AstNode> Arguments { get; }
 
 	/// <inheritdoc/>
+	/// <remarks>
+	/// The function receives its arguments as an <see cref="IReadOnlyList{T}"/> that evaluates each
+	/// argument when it is first accessed and then remembers its value. An argument that the
+	/// function does not access is never evaluated, so an error in it does not fail the call.
+	/// </remarks>
 	public override DoubleOrString Evaluate(EvaluationContext context)
 	{
 		if (!context.Functions.TryGetValue(FunctionName, out var func))
@@ -36,7 +41,7 @@ public class FunctionCallNode : AstNode
 
 		try
 		{
-			return func(Arguments.Count, Arguments.Select(a => a.Evaluate(context)));
+			return func(Arguments.Count, new LazyArgumentList(Arguments, context));
 		}
 		catch (ExpressionEvaluationException)
 		{

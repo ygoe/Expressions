@@ -17,14 +17,10 @@ public class BooleanAndOpNode : BinaryOpNode
 	}
 
 	/// <inheritdoc/>
-	public override DoubleOrString Evaluate(EvaluationContext context)
-	{
-		DoubleOrString leftValue = Left.Evaluate(context);
-		DoubleOrString rightValue = Right.Evaluate(context);
-		if (!leftValue.IsNumber)
-			leftValue = BooleanToDouble(leftValue.String?.Length > 0);
-		if (!rightValue.IsNumber)
-			rightValue = BooleanToDouble(rightValue.String?.Length > 0);
-		return BooleanToDouble(leftValue.Number != 0 && rightValue.Number != 0);
-	}
+	/// <remarks>
+	/// The right operand is only evaluated if the left operand is true, so an error in it does not
+	/// fail the evaluation otherwise.
+	/// </remarks>
+	public override DoubleOrString Evaluate(EvaluationContext context) =>
+		BooleanToDouble(IsTrue(Left.Evaluate(context)) && IsTrue(Right.Evaluate(context)));
 }
