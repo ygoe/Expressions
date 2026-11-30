@@ -83,7 +83,7 @@ foreach (var tokens in tokenLists)
 
 The resulting data type of any expression can be either a number or a string, depending on its input values. Both are represented by the `DoubleOrString` struct, which can also hold the null value.
 
-Numbers are represented as double-precision floating point numbers like the number type in JavaScript. They can losslessly store integer numbers of up to 2<sup>53</sup> - 1. Decimal numbers are precise to at least 15 digits. Numbers must be written in decimal form; exponential notation is currently not supported. Bitwise operators work on 32-bit signed integers (like in JavaScript), with the number being rounded.
+Numbers are represented as double-precision floating point numbers like the number type in JavaScript. They can losslessly store integer numbers of up to 2<sup>53</sup> - 1. Decimal numbers are precise to at least 15 digits. Numbers must be written in decimal form; exponential notation is currently not supported. Bitwise operators work on 32-bit signed integers like in JavaScript: the fraction of a number is cut off, a number outside the 32-bit range keeps only its low 32 bits, and infinity counts as 0. Shift operators only use the low 5 bits of the shift count.
 
 Strings are enclosed in double quotes. The backslash starts an escape sequence.
 

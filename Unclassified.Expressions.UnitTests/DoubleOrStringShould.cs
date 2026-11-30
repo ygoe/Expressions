@@ -150,13 +150,34 @@ public sealed class DoubleOrStringShould
 	[TestMethod]
 	[DataRow(12.0, 12)]
 	[DataRow("12", 12)]
-	[DataRow(12.7, 13)]
-	[DataRow("12.7", 13)]
-	public void GetInteger(object? value, int number)
+	[DataRow(12.7, 12)]
+	[DataRow("12.7", 12)]
+	[DataRow(-12.7, -12)]
+	[DataRow(2147483647.0, 2147483647)]
+	[DataRow(2147483648.0, -2147483648)]
+	[DataRow(4294967296.0, 0)]
+	[DataRow(-4294967297.0, -1)]
+	[DataRow(1e20, 1661992960)]
+	[DataRow(double.PositiveInfinity, 0)]
+	[DataRow(double.NegativeInfinity, 0)]
+	public void GetIntegerLikeJavaScript(object? value, int number)
 	{
 		var dos = DoubleOrString.Convert(value);
 
 		Assert.AreEqual(number, dos.GetInteger());
+		Assert.AreEqual(number, dos.GetInteger(new LineCol(1, 1)));
+	}
+
+	[TestMethod]
+	[DataRow(12.0, 12)]
+	[DataRow("12.7", 13)]
+	[DataRow(-12.7, -13)]
+	[DataRow(4294967296.0, int.MaxValue)]
+	[DataRow(-4294967296.0, int.MinValue)]
+	public void GetRoundedInteger(object? value, int number)
+	{
+		var dos = DoubleOrString.Convert(value);
+
 		Assert.AreEqual(number, dos.Integer);
 	}
 

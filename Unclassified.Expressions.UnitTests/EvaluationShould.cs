@@ -199,6 +199,24 @@ public sealed class EvaluationShould
 	}
 
 	[TestMethod]
+	[DataRow("2.7 | 0", 2.0)]
+	[DataRow("-2.7 | 0", -2.0)]
+	[DataRow("2147483648 | 0", -2147483648.0)]
+	[DataRow("4294967296 | 0", 0.0)]
+	[DataRow("1 << 31", -2147483648.0)]
+	[DataRow("1 << 32", 1.0)]
+	[DataRow("~4294967295", 0.0)]
+	[DataRow("1 / 0 | 0", 0.0)]
+	public void ConvertBitwiseOperandsLikeJavaScript(string expression, double expectedResult)
+	{
+		var context = new EvaluationContext();
+
+		DoubleOrString actualResult = Evaluate(expression, context);
+
+		Assert.AreEqual(expectedResult, actualResult.Number);
+	}
+
+	[TestMethod]
 	[DataRow("a + 10", 11.0)]
 	[DataRow("20 + b", 22.0)]
 	[DataRow("a + b", 3.0)]

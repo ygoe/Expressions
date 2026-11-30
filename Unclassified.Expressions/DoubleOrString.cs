@@ -175,7 +175,10 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	/// <see cref="InvalidOperationException"/>.
 	/// </summary>
 	/// <remarks>
-	/// Like <see cref="GetNumber()"/>, this parses a string value without a number value.
+	/// Like <see cref="GetNumber()"/>, this parses a string value without a number value. A number
+	/// outside the <see cref="int"/> range results in <see cref="int.MinValue"/> or
+	/// <see cref="int.MaxValue"/>, so that a huge string repetition count stays huge. The bitwise
+	/// operators use <see cref="GetInteger()"/> instead, which wraps around like in JavaScript.
 	/// </remarks>
 	public int Integer => TryGetNumber(out double number) ?
 		(int)Math.Round(number) :
@@ -234,26 +237,32 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	}
 
 	/// <summary>
-	/// Returns the number value, rounded as integer, and throws an exception if the value is not a
-	/// number.
+	/// Returns the number value converted to a 32-bit integer like in JavaScript, and throws an
+	/// exception if the value is not a number.
 	/// </summary>
 	/// <returns>The integer number value.</returns>
 	/// <exception cref="FormatException">When the value is not a number.</exception>
+	/// <remarks>
+	/// The bitwise operators use this conversion; see <see cref="ToInt32"/>.
+	/// </remarks>
 	public int GetInteger()
 	{
-		return (int)Math.Round(GetNumber());
+		return ToInt32(GetNumber());
 	}
 
 	/// <summary>
-	/// Returns the number value, rounded as integer, and throws an exception if the value is not a
-	/// number.
+	/// Returns the number value converted to a 32-bit integer like in JavaScript, and throws an
+	/// exception if the value is not a number.
 	/// </summary>
 	/// <param name="lineCol">The line and column to include in the exception message.</param>
 	/// <returns>The integer number value.</returns>
 	/// <exception cref="FormatException">When the value is not a number.</exception>
+	/// <remarks>
+	/// The bitwise operators use this conversion; see <see cref="ToInt32"/>.
+	/// </remarks>
 	public int GetInteger(LineCol lineCol)
 	{
-		return (int)Math.Round(GetNumber(lineCol));
+		return ToInt32(GetNumber(lineCol));
 	}
 
 	/// <summary>
@@ -330,5 +339,23 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	public static bool operator !=(DoubleOrString left, DoubleOrString right)
 	{
 		return !(left == right);
+	}
+
+	/// <summary>
+	/// Converts a number to a 32-bit integer like the ToInt32 operation in JavaScript.
+	/// </summary>
+	/// <remarks>
+	/// The fraction is cut off, and only the low 32 bits of the result are kept, so that a number
+	/// outside the <see cref="int"/> range wraps around. Infinity results in 0.
+	/// </remarks>
+	private static int ToInt32(double number)
+	{
+		const double twoPow32 = 4294967296.0;
+		if (!double.IsFinite(number))
+			return 0;
+		double low32Bits = Math.Truncate(number) % twoPow32;
+		if (low32Bits < 0)
+			low32Bits += twoPow32;
+		return unchecked((int)(uint)low32Bits);
 	}
 }
