@@ -7,6 +7,11 @@ public sealed class EvaluationShouldFailTo
 {
 	[TestMethod]
 	[DataRow(@"""ab\c""", 1, 4)]
+	[DataRow(@"""\x""", 1, 2)]
+	[DataRow(@"""\x4""", 1, 2)]
+	[DataRow(@"""ab\xZZ""", 1, 4)]
+	[DataRow(@"""\u004""", 1, 2)]
+	[DataRow(@"1 + ""\u00G1""", 1, 6)]
 	public void EvaluateInvalidEscapeSequence(string input, int line, int column)
 	{
 		var context = new EvaluationContext();

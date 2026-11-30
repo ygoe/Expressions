@@ -56,15 +56,11 @@ public class StringNode : AstNode
 				switch (ch2)
 				{
 					case 'x':
-						if (i + 1 + 2 >= Value.Length - 1)
-							throw new InvalidOperationException("Incomplete escape sequence.");
-						sb.Append((char)int.Parse(Value[(i + 2)..(i + 4)], NumberStyles.AllowHexSpecifier));
+						sb.Append(ParseHexEscape(i, 2));
 						i += 2;
 						break;
 					case 'u':
-						if (i + 1 + 4 >= Value.Length - 1)
-							throw new InvalidOperationException("Incomplete escape sequence.");
-						sb.Append((char)int.Parse(Value[(i + 2)..(i + 6)], NumberStyles.AllowHexSpecifier));
+						sb.Append(ParseHexEscape(i, 4));
 						i += 4;
 						break;
 					default:
@@ -89,6 +85,33 @@ public class StringNode : AstNode
 			}
 		}
 		return sb.ToString();
+	}
+
+	/// <summary>
+	/// Parses the hex digits of a <c>\x</c> or <c>\u</c> escape sequence into its character.
+	/// </summary>
+	/// <remarks>
+	/// The lexer also accepts a backslash followed by any single character, so a hex escape from
+	/// the input can have too few or invalid digits.
+	/// </remarks>
+	/// <param name="backslashIndex">The index of the backslash in <see cref="Value"/>.</param>
+	/// <param name="digitCount">The number of hex digits that the escape sequence requires.</param>
+	/// <returns>The character with the code point of the hex digits.</returns>
+	/// <exception cref="FormatException">When the escape sequence does not have
+	///   <paramref name="digitCount"/> hex digits.</exception>
+	private char ParseHexEscape(int backslashIndex, int digitCount)
+	{
+		int digitsStart = backslashIndex + 2;
+		int contentEnd = Value.Length - 1;
+		int digitsEnd = Math.Min(digitsStart + digitCount, contentEnd);
+		string digits = Value[digitsStart..digitsEnd];
+		if (digits.Length < digitCount || !digits.All(char.IsAsciiHexDigit))
+		{
+			throw new FormatException(
+				$"Invalid escape sequence \"{Value[backslashIndex..digitsEnd]}\" " +
+				$"in line {LineCol.Line}, column {LineCol.Column + backslashIndex}.");
+		}
+		return (char)int.Parse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
 	}
 
 	/// <inheritdoc/>

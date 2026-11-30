@@ -52,6 +52,7 @@ public sealed class EvaluationShould
 
 	[TestMethod]
 	[DataRow(@"""a\x20b""", "a b")]
+	[DataRow(@"""Aä""", "Aä")]
 	[DataRow(@"""a‰""", "a‰")]
 	[DataRow(@"""abc""+12", "abc12")]
 	[DataRow(@"4 + ""x"" + 0", "4x0")]

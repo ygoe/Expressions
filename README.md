@@ -98,6 +98,8 @@ Strings are enclosed in double quotes. The backslash starts an escape sequence.
 | `\x00`   |           | 8 bit hex codepoint
 | `\u0000` |           | 16 bit hex codepoint
 
+`\x` requires exactly 2 and `\u` exactly 4 hex digits. Any other escape sequence is an error when the string is evaluated.
+
 A string that contains a number, with a point or a comma as decimal separator, is a numeric string. It counts as a number where only a number makes sense and keeps its original text where a string is used. Comparisons treat two values as numbers if both are numbers or numeric strings, and otherwise compare them as text.
 
 Boolean results are the numbers 1 (true) and 0 (false). A value counts as true if it is a number other than 0 or a non-empty string.
