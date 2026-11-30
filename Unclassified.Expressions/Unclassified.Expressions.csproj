@@ -1,14 +1,15 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <DebugType>embedded</DebugType>
-    <DebugSymbols>true</DebugSymbols>
-    <EmbedAllSources>true</EmbedAllSources>
     <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>embedded</DebugType>
+    <EmbedAllSources>true</EmbedAllSources>
+    <NuGetAudit>true</NuGetAudit>
 
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>Unclassified.Expressions</PackageId>
@@ -16,9 +17,18 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>Mathematical expression parser and evaluator</Description>
     <Copyright>Yves Goergen</Copyright>
-    <PackageTags>expression parser parsing lexer</PackageTags>
-    <PackageReadmeFile>readme.md</PackageReadmeFile>
+    <PackageTags>expression parser parsing lexer evaluator</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/ygoe/Expressions</RepositoryUrl>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Unclassified.NetRevisionTask" Version="0.4.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="$(AssemblyName).UnitTests" />
@@ -26,10 +36,6 @@
 
   <ItemGroup>
     <Using Include="System.Diagnostics.CodeAnalysis" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="readme.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
 </Project>

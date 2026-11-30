@@ -1,0 +1,189 @@
+# Unclassified.Expressions
+
+A .NET library (NuGet package `Unclassified.Expressions`) that parses mathematical and logical expressions in infix notation into an abstract syntax tree (AST) and evaluates them, with dynamically typed number and string values, variables, functions and references provided by the application.
+
+## Build & test
+
+The library targets .NET 9 and .NET 10. The solution is `Unclassified.Expressions.sln`.
+
+```powershell
+dotnet build Unclassified.Expressions.sln
+dotnet test --project Unclassified.Expressions.UnitTests
+dotnet test --project Unclassified.Expressions.UnitTests --filter "FullyQualifiedName~ParserShouldEvaluate"
+dotnet run -c Release --project Unclassified.Expressions.Benchmarks
+```
+
+- `Directory.Build.props` sends all build output to `artifacts/` (`artifacts/bin/<project>/debug`, `artifacts/obj/...`), not to per-project `bin/obj`.
+- The build is free of warnings; keep it that way.
+- The library and the tests target `net9.0` and `net10.0`, the benchmarks only `net10.0`. Library code must compile and behave the same on both runtimes, and `dotnet test` runs every test once per framework.
+- Unit tests use MSTest on the Microsoft.Testing.Platform runner; see Unit test guidelines.
+- Every build of the library also packs it as a NuGet package (`GeneratePackageOnBuild`). The package metadata is in `Unclassified.Expressions.csproj`, and the root `README.md` is packed as the package readme, so it must exist and describe the current state of the library. `Unclassified.NetRevisionTask` sets the version from the git history at build time; don't add a `Version` property.
+
+## Library constraints
+
+- **.NET Native AOT compatible** (`IsAotCompatible=true` on the library). Do **not** introduce reflection, dynamic code, or anything that breaks trimming.
+- Minimal or zero SBOM (besides .NET). The library has no package dependencies.
+- The syntax and the evaluation rules are public behaviour, documented in `README.md`. A change to either updates `README.md` in the same change.
+
+## Projects
+
+- **Unclassified.Expressions** (net9.0 and net10.0, AOT-compatible): the library, with the lexer, the parser, the AST nodes and the value type described under Architecture.
+- **Unclassified.Expressions.UnitTests** (net9.0 and net10.0): the MSTest tests; see Unit test guidelines.
+- **Unclassified.Expressions.Benchmarks** (net10.0): BenchmarkDotNet benchmarks of the evaluation. Run them in the Release configuration.
+
+## Architecture
+
+- **Pipeline:** `Lexer.Tokenize` splits the input into tokens, `Parser.ParseExpression` builds the AST from the tokens of one expression, and `AstNode.Evaluate` computes its value with an `EvaluationContext`. The application calls each step itself, so it can inspect the tokens or the nodes (`AstNode.TraverseNodes`) in between.
+- **Lexer:** `Lexer` matches each token with a source-generated regex anchored with `\G` at the current position. It returns one token list per expression: a line break ends an expression, except inside parentheses. A number literal is not accepted directly after a token that has a value (identifier, number, string, reference, closing parenthesis), so that `a-1` is a subtraction and not `a` followed by `-1`. References (`$1`, `#2`) are only recognised with `LexerOptions.AllowReferences`.
+- **Parser:** `Parser` is a recursive descent parser with precedence climbing for the binary operators. An operator is defined in several places that must agree: the operator regex in `Lexer`, `Parser.GetPrecedence`, the node selection in `Parser.ParseBinaryExpression` (or `ParseUnaryExpression`), its node class in `AstNodes/` and the operator tables in `README.md`.
+- **AST nodes:** Each operator has its own node class in `AstNodes/`, derived from `BinaryOpNode` or `UnaryOpNode`; literals, variables, references, assignments and function calls have their own nodes. The node classes are public API. `Equals` compares the structure of a subtree, which the parser tests use to compare the parsed tree with an expected one. `StringNode` resolves its escape sequences on its first evaluation and keeps the result.
+- **Values:** `DoubleOrString` is the type of every value. It holds a number, a string, or both for a numeric string (`Convert` keeps the original text next to the number); a `Number` of NaN means no number, and no number with a null `String` is the null value. Booleans are the numbers 1 and 0, and a value counts as true if it is a number other than 0 or a non-empty string. Operators that only make sense for numbers parse a string (`GetNumber`, `TryGetNumber`), bitwise operators work on the value rounded to a 32-bit integer (`GetInteger`), and comparisons use `CompareValues`.
+- **Evaluation:** Undefined variables and references evaluate to null; an undefined function is an error. `&&`, `||` and `??` evaluate their right operand only when the left one does not decide the result. Function arguments are evaluated lazily through `LazyArgumentList`, each on its first access. An error in an operand or argument that is not evaluated does not fail the evaluation; keep it that way.
+- **Errors:** Syntax errors throw a `FormatException`, as do values that an operator cannot use. A call of an unknown function and an exception from a function throw an `ExpressionEvaluationException`, which is not wrapped again by an outer function call. Messages about a position in the input end with `in line {Line}, column {Column}.`; lines and columns start at 1.
+
+## C# coding guidelines
+
+### Format
+
+- Tabs for indentation.
+- File-scoped namespaces.
+- Braces around a single-line body of an `if` statement are optional, but if any branch needs or has braces around the body, add them to all other branches as well. Always add braces around the body of other statements (loops, locks etc.).
+- Wrap a method chain such as a LINQ query before each `.`, with one call per line, indented one level deeper than the statement. A short chain may stay on one line.
+  ```csharp
+  var names = ast.TraverseNodes()
+  	.OfType<VariableNode>()
+  	.Select(n => n.Name)
+  	.ToList();
+  ```
+- Wrap a conditional expression after `?` and `:`, so that both stay at the line ends like other operators. A chained conditional starts on a new line and puts each condition with its result on one line, with the fallback last.
+  ```csharp
+  string kind =
+  	value.IsNumber ? "number" :
+  	value.IsNull ? "null" :
+  	"string";
+  ```
+
+### Naming
+
+- Name a boolean member, parameter or local as a statement, usually with `Is`, `Has` or `Allow` (`IsNumber`, `AllowReferences`).
+- Name tuple elements in PascalCase, like properties: `(int Line, int Column)`.
+- Name a method that raises an event `Raise<Event>`. Name an event handler method `Handle<Source><Event>`, or `Handle<Event>` if the class handles that event from a single source only, and name its parameters `sender` and `args`. An override of an `On<Event>` method that a base class defines keeps its name.
+- Don't add the `Async` suffix to new asynchronous methods. Use it only to tell an asynchronous method from a synchronous one with the same name, or where an interface or base class prescribes it.
+
+### Language
+
+- `Nullable` and `ImplicitUsings` are enabled in all projects, each in its own `.csproj`; set them in new projects as well.
+- Use the explicit language type keyword instead of `var` for simple types.
+- Use `""` instead of `string.Empty`.
+- Anchor a match of a whole string with `\z`, not `$`, which also matches before a final `\n`. Match ASCII digits with `[0-9]`, not `\d`, which matches any Unicode digit that `double.Parse` rejects.
+- Catch specific exceptions. A broad handler (`catch (Exception)`, bare `catch` or an empty catch block) must not hide an exception without a discoverable reason: it handles it in an obviously proper way, e.g. by reporting an error result to the caller, or has a comment that says why the exception is ignored. Rethrow with `throw;`, or wrap the caught exception as `InnerException` of a new one. Throw the most specific exception type that applies, e.g. `ArgumentNullException` rather than `ArgumentException`, and `UnreachableException` for a case that cannot happen.
+- Never drop a `Task` unobserved: its exception would go unnoticed, or end the process if it escapes an `async void` method. Await or return it; a test that calls an asynchronous method is itself declared `async Task`.
+
+### Structure
+
+- Prefer early returns over nested conditions: handle invalid and trivial cases first and keep the main path at the lowest indentation level.
+- Keep a member within 100 lines from its declaration to its closing brace; the XML doc comment above it does not count. About 50 lines fit on one screen and are the better size. A member that a task adds or makes longer must stay within the limit, so the task splits it: extract coherent parts into methods that return what they compute rather than set the caller's variables, so that every assignment stays visible in the caller.
+- Order the members of a type: fields (readonly fields first, then mutable fields), constructors, events, properties, public methods, private methods, and nested types last.
+- A file holds one main type and is named after it. An interface whose only implementation is the main type may precede it in the same file. Small types that belong to the main type, such as its `EventArgs` classes and the enums of its properties, go into the same file below it (`TokenType` and `LineCol` in `Token.cs`).
+- Split a large class that serves several domains into partial class files named `<Class>.<Domain>.cs`. The main file `<Class>.cs` keeps the constructor and the fields and helpers that several parts share; a field or helper that only one part uses goes into that part's file.
+- The first member of an enum is its default value: `None` (`TokenType.None`), `Unknown` or the natural initial state, such as `Off`.
+
+### Messages
+
+- Write exception messages as a short sentence that names the problem and ends with a period: `"Unclosed parenthesis."`, `"Value is not a number."`. A message about a position in the input ends with `in line {Line}, column {Column}.`
+- Refer to an entity from the input by its name in escaped quotes: `$"Unknown function name \"{FunctionName}\" in line ..."`.
+
+## General coding guidelines
+
+- Code symbols (classes, functions, variables etc.), log messages (`ILogger`) and exception messages in English only.
+- When adding new methods/functions, sections or similar to a set where existing entries are sorted in alphabetical order, also insert new elements in alphabetical order. When renaming elements, move them to maintain the sort order.
+- Never use EN-DASH (U+2013), EM-DASH (U+2014) or MINUS (U+2212) in code comments; find other ways to phrase it, e.g. using colon, semicolon or a new sentence and use a regular hyphen for maths or exceptional cases.
+- Keep lines within 100 chars, counting a tab as 4 columns. Go past that only where a break would hurt readability or deviate from similar lines nearby, and rarely past 120. An auto-property declaration such as `public Type Name { get; set; }` stays on one line even when it is longer: once it is wrapped, the formatter requires the accessor braces on lines of their own, which is worse.
+- When wrapping calls, either move all call arguments together on the next line, or move each argument on its own line. Never place more than one argument in a line where all arguments span multiple lines. When wrapping arguments, always wrap the first argument and don't keep it on the line with the method name. Only deviate from this rule for groups of adjacent short arguments that belong together, e.g. coordinates with x and y, or maps with key and value, and where the line length limit is not exceeded.
+- Files use CRLF line endings unless LF endings are necessary (e.g. for Bash scripts), and `.gitattributes` disables git's line ending normalization, so write new and edited files with CRLF. A tool that can only write LF endings needs a conversion of each file it creates to CRLF, e.g. with a short PowerShell command, keeping UTF-8 without BOM; edits keep a file's existing endings.
+- Files use UTF-8 encoding without BOM.
+
+## Comment policy
+
+- Comments in English only.
+- Wrap comments at 100 chars, with tab indentation of 4 columns, if the comment is multiple lines long. Single-line comments up to 120 chars are acceptable inside a body. Exceeding that makes side-by-side comparisons harder to read.
+- Preserve existing comments verbatim unless your own change makes them incorrect.
+- Don't compare with a previous version of the code, only mention what is there now.
+- When mentioning a code symbol (e.g. an enum flag like "Complete" in PascalCase) that happens to be an adjective or other existing word, preserve the symbol's casing for differentiation.
+- Magic values:
+	- A literal a reader cannot name gets its name, not a sentence: `0x1b   // Escape`. If the value appears in several places, consider giving it (and related values) a named constant instead of a comment.
+	- A literal needs a reason only when a reader cannot tell from nearby code whether it is right: a margin or timing threshold, a value that must match something outside this file, or an exception carved out of a range.
+	- A size or count whose only job is to fit its content needs neither; if it is wrong, the result shows it.
+	- When the non-obvious part is the approach rather than the number, that is a rejected alternative, not a magic value.
+- When you find a comment that already disagrees with the code, treat it as a bug to report, not a wording problem to fix silently. Possibly the code is wrong.
+- When you find commented-out code that would need to be updated with your changes, report it.
+- Do not invent a rationale to fill a comment; if the reason is unknown, state only what is known.
+
+### Comments inside a body
+
+- Only comment code whose purpose isn't obvious from naming.
+- One short line per comment; no full sentences, no trailing periods.
+- A comment that carries a reason rather than a label may run longer and be written as sentences, with normal punctuation.
+- Never restate what the code does ("// increment counter").
+- Don't add comments to code that had none, unless the logic is non-obvious.
+- A comment explaining an absence has nothing to attach to, so it has to be phrased as a statement about what is there.
+- Put three spaces between code and a trailing `//` comment on the same line.
+
+### Function and class header comments
+
+- Open with one short line, phrased so that someone scanning search results can tell whether it is relevant to them:
+	- third person without a subject for anything that acts (`Evaluates the node into a result value.`) or defines (`Defines options for the lexer.`)
+	- a plain noun phrase for anything that only holds a value (`The line number, starting at 1.`)
+- Use one of the two forms throughout a type; do not mix `Gets the ...` and `The ...` for properties in the same class. In an existing type, keep the form it already uses (most types here use `Gets the ...`).
+- Add more only where a reader needs it in order not to break the code, and cannot get it from the code itself or its immediate surroundings (examples below). Having nothing to add is the normal case.
+	- an ordering constraint
+	- an invariant
+	- coupling to something in another file
+	- a syntax or evaluation rule
+	- an approach that was tried and does not work
+	- why something a reader would expect to find is deliberately absent
+- Prefer explaining why over what. The test is whether a reader could recover the sentence at a glance from the body itself; if they could, cut it.
+- When adding or changing a public, protected or exported member, give it a comment that at least states what it does. Also describe private members where it provides value and cannot easily be derived from the code. Prefer a more descriptive name over a simple description, e.g. `parenthesisDepth` instead of `depth` with a comment stating "the number of open parentheses".
+- Use XML doc comments with a `<summary>` element for the most important part and an optional `<remarks>` for details or the why. `<param>` and `<returns>` may be omitted if obvious from the names; but must be complete if used. An `async Task` method without a true return value needs no `<returns>`. Keep `<param>` tags and contents in one line and indent wrapped lines with two spaces. Use `<para>` for longer remarks.
+- In XML doc comments, refer to types and members with `<see cref="..."/>` and to parameters with `<paramref name="..."/>` (or `<typeparamref name="..."/>`), so the references follow renames.
+- The library generates its XML documentation file (`GenerateDocumentationFile`), so the build warns about a public or protected member without a doc comment (CS1591), an ambiguous or unresolved `cref` (CS0419, CS1574) and a `<param>` tag that does not match the parameters (CS1572, CS1573). A change adds none of these warnings to the members it touches.
+
+## Unit test guidelines
+
+### Projects and naming
+
+- Unit tests live in `Unclassified.Expressions.UnitTests/` (MSTest). A test class is named `XxxShould` after the type whose behaviour it shows.
+- A test where the operation reports to its caller that it did not do what was asked (it throws, or returns `false` from a `Try` method) goes into a second class `XxxShouldFailTo` next to it. Its method name is the attempted operation with the condition that prevents it, completing that sentence (`LexerShouldFailTo.TokenizeUnclosedParenthesis`), not the check that detects it. A type gets an `XxxShouldFailTo` class only when it has such tests.
+- A test where the type declines, ignores, skips or limits something without reporting it shows ordinary behaviour and stays in `XxxShould`, named with the verb of the outcome (`SkipRightOperandOfFalseAnd`). That an error in an operand or argument that is not evaluated does not fail the evaluation is also such a behaviour.
+- Each `[TestMethod]` covers exactly one behaviour. Name it in concise PascalCase that completes the `XxxShould` sentence, without articles unless the name would be misread without them (`ParseNegativeNumber`, not `ParseANegativeNumber`).
+- A test file mirrors the directory and namespace of the type under test: `Unclassified.Expressions/AstNodes/StringNode.cs` is tested in `Unclassified.Expressions.UnitTests/AstNodes/StringNodeShould.cs`, namespace `Unclassified.Expressions.UnitTests.AstNodes`. Split a large test class into partial class files by domain, like other classes.
+- A type whose tests would make one class too large, or that has tests with a different setup, may have one test class per entry point or domain, named `<Type><Domain>Should`. Tests of the whole pipeline from an input string to its value are named after what they show of the evaluation, e.g. `EvaluationShould`.
+- Variants of one behaviour are `[DataRow]`s of one test method, or `[DynamicData]` where several tests share the rows, not separate methods.
+- Separate arrange, act and assert by blank lines.
+- Assert an expected exception with `Assert.ThrowsExactly<T>`, which returns the exception for further checks of its message, rather than with `try`/`catch` and `Assert.Fail`.
+- Test methods need no XML doc comment, since the method name states the behaviour. A test class has a one-line summary on its main part, and `<remarks>` where a reader needs them to understand its setup.
+
+### Where test knowledge goes
+
+- This file only holds what applies to more than one test class. A detail of one test helper goes into the helper's header comments, and a detail of one test class into its `<remarks>`.
+
+### Test project setup
+
+- The library makes its internal types visible to the test project with `InternalsVisibleTo` (in `Unclassified.Expressions.csproj`), so tests call them directly instead of making them public.
+- Run the tests with `dotnet test --project Unclassified.Expressions.UnitTests`. `global.json` selects the Microsoft.Testing.Platform runner, so the test project must keep `EnableMSTestRunner`.
+
+### Test doubles
+
+- Use real collaborators, not a mocking library. Functions and references are provided by the test through an `EvaluationContext`, like an application does; a function that must not be called, or that counts its calls, is a lambda in the test.
+- Keep shared test setup in helpers in a `TestSupport/` directory of the test project, namespace `Unclassified.Expressions.UnitTests.TestSupport`, which the test project imports globally. Test classes import static helper classes with `using static`.
+
+### Test data
+
+- Feed the code under test its data the way it receives it in operation. Data that arrives by another path can have a different shape or timing, and the test would fail, or pass, for a reason that does not occur in operation.
+- Write expressions as input strings and let the lexer and parser build the tokens and nodes, unless the test is about a single node or token. A node constructed in code can have a shape that the parser never produces.
+
+### Shared state
+
+- A test never depends on what an earlier test left behind: it creates the lexer, parser and evaluation context it needs itself.
+- Tests run in parallel per method (`MSTestSettings.cs`). Mark a test that changes static state `[DoNotParallelize]`, on the line of `[TestMethod]`: `[TestMethod, DoNotParallelize]`.
+- A test that changes static state restores it in `finally`, in addition to being marked `[DoNotParallelize]`, so that later tests see the original value.
