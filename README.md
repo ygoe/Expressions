@@ -128,10 +128,10 @@ Operators largely follow the [C# language specification](https://learn.microsoft
 | 7          | `!=`     | Inequality comparison
 | 8          | `&`      | Bitwise AND
 | 9          | `^`      | Bitwise XOR
-| 10         | `|`      | Bitwise OR
+| 10         | `\|`     | Bitwise OR
 | 11         | `&&`     | Conditional logic AND (boolean evaluation)
 | 12         | `^^`     | Conditional logic XOR (boolean evaluation, different in C#)
-| 13         | `||`     | Conditional logic OR (boolean evaluation)
+| 13         | `\|\|`   | Conditional logic OR (boolean evaluation)
 | 14         | `??`     | Coalescing
 
 The operators `&&`, `||` and `??` evaluate their right operand only if the left operand does not already decide the result, like in C#: `&&` skips it if the left operand is false, `||` skips it if the left operand is true, and `??` skips it if the left operand is not null. An error in a skipped operand, such as a failing function call, does not fail the evaluation. All other binary operators evaluate both operands.
