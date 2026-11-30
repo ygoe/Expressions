@@ -1,8 +1,12 @@
 namespace Unclassified.Expressions.AstNodes;
 
 /// <summary>
-/// Represents an arithmetic addition or string concatenation operator node in an abstract syntax tree (AST).
+/// Represents an arithmetic addition operator node in an abstract syntax tree (AST).
 /// </summary>
+/// <remarks>
+/// Strings are concatenated by <see cref="ConcatOpNode"/> instead, because a numeric string
+/// operand would make it ambiguous whether to add or to concatenate.
+/// </remarks>
 public class AddOpNode : BinaryOpNode
 {
 	/// <summary>
@@ -21,14 +25,6 @@ public class AddOpNode : BinaryOpNode
 	{
 		DoubleOrString leftValue = Left.Evaluate(context);
 		DoubleOrString rightValue = Right.Evaluate(context);
-		if (leftValue.IsNumber)
-		{
-			if (rightValue.IsNumber)
-			{
-				return leftValue.Number + rightValue.Number;
-			}
-			return leftValue.GetString() + rightValue.String;
-		}
-		return leftValue.String + rightValue.GetString();
+		return leftValue.GetNumber(Left.LineCol) + rightValue.GetNumber(Right.LineCol);
 	}
 }

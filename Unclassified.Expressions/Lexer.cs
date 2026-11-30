@@ -48,7 +48,7 @@ public partial class Lexer
 	private static partial Regex ReferenceRegex();
 
 	// Longer operators first so that they are recognised as single instead of possibly two shorter operators
-	[GeneratedRegex(@"\G(?:\*\*|//|<<|>>|==|!=|<=|>=|&&|\|\||\^\^|\?\?|[+\-*/%^&|!~<>])")]
+	[GeneratedRegex(@"\G(?:\*\*|//|\.\.|<<|>>|==|!=|<=|>=|&&|\|\||\^\^|\?\?|[+\-*/%^&|!~<>])")]
 	private static partial Regex OperatorRegex();
 
 	/// <summary>

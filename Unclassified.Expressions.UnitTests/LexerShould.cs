@@ -76,6 +76,7 @@ public sealed class LexerShould
 	[DataRow("-")]
 	[DataRow("*")]
 	[DataRow("/")]
+	[DataRow("..")]
 	[DataRow("&")]
 	[DataRow("|")]
 	[DataRow("^")]

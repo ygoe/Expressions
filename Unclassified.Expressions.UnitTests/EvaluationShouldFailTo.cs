@@ -37,7 +37,22 @@ public sealed class EvaluationShouldFailTo
 	[TestMethod]
 	[DataRow(@"1 / ""a""", 1, 5)]
 	[DataRow(@"-""a""", 1, 2)]
+	[DataRow(@"""abc"" + 12", 1, 1)]
+	[DataRow(@"1 + ""a""", 1, 5)]
 	public void UseNonNumericStringAsNumber(string input, int line, int column)
+	{
+		var context = new EvaluationContext();
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => Evaluate(input, context));
+
+		Assert.Contains("cannot be interpreted as number", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
+	[DataRow("c + 1", 1, 1)]
+	[DataRow("1 + c", 1, 5)]
+	public void AddNull(string input, int line, int column)
 	{
 		var context = new EvaluationContext();
 

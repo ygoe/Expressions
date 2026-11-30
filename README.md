@@ -115,25 +115,28 @@ Operators largely follow the [C# language specification](https://learn.microsoft
 | 2          | `/`      | Arithmetic floating point division
 | 2          | `//`     | Arithmetic integer floor division (not in C#, from Python)
 | 2          | `%`      | Division remainder
-| 3          | `+`      | Arithmetic addition or string concatenation
+| 3          | `+`      | Arithmetic addition
 | 3          | `-`      | Arithmetic subtraction
-| 4          | `<<`     | Bitwise left-shift
-| 4          | `>>`     | Bitwise right-shift
-| 5          | `>`      | "Greater than" comparison
-| 5          | `>=`     | "Greater than or equal" comparison
-| 5          | `<`      | "Less than" comparison
-| 5          | `<=`     | "Less than or equal" comparison
-| 6          | `==`     | Equality comparison
-| 6          | `!=`     | Inequality comparison
-| 7          | `&`      | Bitwise AND
-| 8          | `^`      | Bitwise XOR
-| 9          | `|`      | Bitwise OR
-| 10         | `&&`     | Conditional logic AND (boolean evaluation)
-| 11         | `^^`     | Conditional logic XOR (boolean evaluation, different in C#)
-| 12         | `||`     | Conditional logic OR (boolean evaluation)
-| 13         | `??`     | Coalescing
+| 4          | `..`     | String concatenation (not in C#, from Lua)
+| 5          | `<<`     | Bitwise left-shift
+| 5          | `>>`     | Bitwise right-shift
+| 6          | `>`      | "Greater than" comparison
+| 6          | `>=`     | "Greater than or equal" comparison
+| 6          | `<`      | "Less than" comparison
+| 6          | `<=`     | "Less than or equal" comparison
+| 7          | `==`     | Equality comparison
+| 7          | `!=`     | Inequality comparison
+| 8          | `&`      | Bitwise AND
+| 9          | `^`      | Bitwise XOR
+| 10         | `|`      | Bitwise OR
+| 11         | `&&`     | Conditional logic AND (boolean evaluation)
+| 12         | `^^`     | Conditional logic XOR (boolean evaluation, different in C#)
+| 13         | `||`     | Conditional logic OR (boolean evaluation)
+| 14         | `??`     | Coalescing
 
 The operators `&&`, `||` and `??` evaluate their right operand only if the left operand does not already decide the result, like in C#: `&&` skips it if the left operand is false, `||` skips it if the left operand is true, and `??` skips it if the left operand is not null. An error in a skipped operand, such as a failing function call, does not fail the evaluation. All other binary operators evaluate both operands.
+
+The `+` operator only adds numbers, so `"1" + "2"` is 3, and a string that is no number is an error, as for `-`. The `..` operator always concatenates and results in a string: a numeric string keeps its original text, a number without text is written in the invariant culture, and null counts as an empty string. So `"1" .. "2"` is "12". Since `..` binds weaker than `+` and `-`, `"Total: " .. a + b` adds before it concatenates.
 
 The `*` operator repeats a string if one operand is a string and the other one is a number. The count is rounded to an integer, and a count of zero or less results in an empty string, like in Python. A result longer than 1 048 576 characters (`MultiplyOpNode.MaxRepeatLength`) is an error.
 

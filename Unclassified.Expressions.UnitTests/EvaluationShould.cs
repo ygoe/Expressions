@@ -54,9 +54,6 @@ public sealed class EvaluationShould
 	[DataRow(@"""a\x20b""", "a b")]
 	[DataRow(@"""Aä""", "Aä")]
 	[DataRow(@"""a‰""", "a‰")]
-	[DataRow(@"""abc""+12", "abc12")]
-	[DataRow(@"4 + ""x"" + 0", "4x0")]
-	[DataRow(@"""abc"" + ""\t""", "abc\t")]
 	[DataRow(@"""\e""", "\e")]
 	[DataRow(@"""\n""", "\n")]
 	[DataRow(@"""\r""", "\r")]
@@ -67,7 +64,6 @@ public sealed class EvaluationShould
 	[DataRow(@"""2"" * ""abc""", "abcabc")]
 	[DataRow(@"""2"" * null", null)]
 	[DataRow(@"""1 "" + "" 2""", 3.0)]
-	[DataRow(@"""1 "" + "" a""", "1  a")]
 	[DataRow(@"""a"" && ""b""", 1.0)]
 	[DataRow(@"null && null", 0.0)]
 	[DataRow(@"null || null", 0.0)]
@@ -103,6 +99,25 @@ public sealed class EvaluationShould
 		DoubleOrString actualResult = Evaluate(@"""ab"" * 524288", context);
 
 		Assert.HasCount(MultiplyOpNode.MaxRepeatLength, actualResult.GetString()!);
+	}
+
+	[TestMethod]
+	[DataRow(@"""abc""..12", "abc12")]
+	[DataRow(@"4 .. ""x"" .. 0", "4x0")]
+	[DataRow(@"""1"" .. ""2""", "12")]
+	[DataRow("1..2", "12")]
+	[DataRow(@"""1,50"" .. """"", "1,50")]
+	[DataRow(@"null .. ""a""", "a")]
+	[DataRow("null .. null", "")]
+	[DataRow(@"""Total: "" .. 1 + 2", "Total: 3")]
+	[DataRow("1 .. 2 << 1", 24.0)]
+	public void ConcatenateValues(string expression, object? expectedResult)
+	{
+		var context = new EvaluationContext();
+
+		DoubleOrString actualResult = Evaluate(expression, context);
+
+		Assert.AreEqual(ToDoubleOrString(expectedResult), actualResult);
 	}
 
 	[TestMethod]
@@ -221,8 +236,6 @@ public sealed class EvaluationShould
 	[DataRow("20 + b", 22.0)]
 	[DataRow("a + b", 3.0)]
 	[DataRow("c", null)]
-	[DataRow("c + 1", "1")]
-	[DataRow("1 + c", "1")]
 	public void ReadVariable(string expression, object? expectedValue)
 	{
 		var context = new EvaluationContext();
@@ -236,7 +249,8 @@ public sealed class EvaluationShould
 
 	[TestMethod]
 	[DataRow("text - 1", 4.0)]
-	[DataRow("text + 1", "5.01")]
+	[DataRow("text + 1", 6.0)]
+	[DataRow("text .. 1", "5.01")]
 	[DataRow("text * 2", "5.05.0")]
 	[DataRow("text == 5", 0.0)]
 	[DataRow(@"text == ""5.0""", 1.0)]

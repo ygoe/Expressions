@@ -88,6 +88,7 @@ public class Parser
 				"||" => new BooleanOrOpNode(left, right, op.LineCol),
 				"^^" => new BooleanXorOpNode(left, right, op.LineCol),
 				"??" => new CoalesceOpNode(left, right, op.LineCol),
+				".." => new ConcatOpNode(left, right, op.LineCol),
 				"/" => new DivideOpNode(left, right, op.LineCol),
 				"==" => new EqualOpNode(left, right, op.LineCol),
 				"//" => new FloorDivideOpNode(left, right, op.LineCol),
@@ -215,30 +216,32 @@ public class Parser
 		"+" => 3,
 		"-" => 3,
 
-		"<<" => 4,
-		">>" => 4,
+		".." => 4,
 
-		"<" => 5,
-		"<=" => 5,
-		">" => 5,
-		">=" => 5,
+		"<<" => 5,
+		">>" => 5,
 
-		"==" => 6,
-		"!=" => 6,
+		"<" => 6,
+		"<=" => 6,
+		">" => 6,
+		">=" => 6,
 
-		"&" => 7,
+		"==" => 7,
+		"!=" => 7,
 
-		"^" => 8,
+		"&" => 8,
 
-		"|" => 9,
+		"^" => 9,
 
-		"&&" => 10,
+		"|" => 10,
 
-		"^^" => 11,
+		"&&" => 11,
 
-		"||" => 12,
+		"^^" => 12,
 
-		"??" => 13,
+		"||" => 13,
+
+		"??" => 14,
 
 		_ => null
 	};
