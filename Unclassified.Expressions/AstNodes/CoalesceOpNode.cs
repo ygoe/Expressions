@@ -1,4 +1,4 @@
-﻿namespace Unclassified.Expressions.AstNodes;
+namespace Unclassified.Expressions.AstNodes;
 
 /// <summary>
 /// Represents a coalescing operator node in an abstract syntax tree (AST).

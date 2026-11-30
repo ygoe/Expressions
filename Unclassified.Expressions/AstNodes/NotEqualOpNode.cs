@@ -1,4 +1,4 @@
-﻿namespace Unclassified.Expressions.AstNodes;
+namespace Unclassified.Expressions.AstNodes;
 
 /// <summary>
 /// Represents an inequality comparison operator node in an abstract syntax tree (AST).

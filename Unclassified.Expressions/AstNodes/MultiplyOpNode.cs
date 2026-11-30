@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 namespace Unclassified.Expressions.AstNodes;
 
@@ -35,7 +35,8 @@ public class MultiplyOpNode : BinaryOpNode
 		{
 			return Repeat(leftValue.GetString(), rightValue.Integer);
 		}
-		throw new FormatException($"The * operator does not accept two string operands in line {Left.LineCol.Line}, column {Left.LineCol.Column}.");
+		throw new FormatException(
+			$"The * operator does not accept two string operands in line {Left.LineCol.Line}, column {Left.LineCol.Column}.");
 
 		static string? Repeat(string? str, int count)
 		{

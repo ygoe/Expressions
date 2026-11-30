@@ -1,4 +1,4 @@
-﻿namespace Unclassified.Expressions;
+namespace Unclassified.Expressions;
 
 /// <summary>
 /// Provides data used during the evaluation of an expression.

@@ -161,6 +161,7 @@ dotnet run -c Release --project Unclassified.Expressions.Benchmarks
 - Variants of one behaviour are `[DataRow]`s of one test method, or `[DynamicData]` where several tests share the rows, not separate methods.
 - Separate arrange, act and assert by blank lines.
 - Assert an expected exception with `Assert.ThrowsExactly<T>`, which returns the exception for further checks of its message, rather than with `try`/`catch` and `Assert.Fail`.
+- Use the most specific assertion method for the expectation (`IsFalse`, `IsNull`, `HasCount`, `IsEmpty`, `Contains`, `IsLessThan`, `EndsWith` etc.) rather than `Assert.AreEqual` or `Assert.IsTrue` with a computed value, so that a failure reports the actual value and the MSTest analyzers raise no suggestion.
 - Test methods need no XML doc comment, since the method name states the behaviour. A test class has a one-line summary on its main part, and `<remarks>` where a reader needs them to understand its setup.
 
 ### Where test knowledge goes

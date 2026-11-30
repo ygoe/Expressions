@@ -1,4 +1,4 @@
-﻿namespace Unclassified.Expressions.AstNodes;
+namespace Unclassified.Expressions.AstNodes;
 
 /// <summary>
 /// Represents a unary operator node in an abstract syntax tree (AST).
@@ -27,7 +27,7 @@ public abstract class UnaryOpNode : AstNode
 	/// <inheritdoc/>
 	public override bool Equals(object? obj) =>
 		obj is UnaryOpNode unaryOpNode &&
-		obj.GetType() == obj.GetType() &&
+		obj.GetType() == GetType() &&
 		unaryOpNode.Operand.Equals(Operand);
 
 	/// <inheritdoc/>

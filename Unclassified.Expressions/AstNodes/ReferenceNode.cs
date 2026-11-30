@@ -1,10 +1,12 @@
-﻿namespace Unclassified.Expressions.AstNodes;
+namespace Unclassified.Expressions.AstNodes;
 
 /// <summary>
 /// Represents a reference access node in an abstract syntax tree (AST).
 /// </summary>
 public class ReferenceNode : AstNode
 {
+	private string? referenceString;
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="ReferenceNode"/> class.
 	/// </summary>
@@ -20,8 +22,6 @@ public class ReferenceNode : AstNode
 	/// Gets the name of the reference.
 	/// </summary>
 	public string Reference { get; }
-
-	private string? referenceString;
 
 	/// <inheritdoc/>
 	public override DoubleOrString Evaluate(EvaluationContext context)

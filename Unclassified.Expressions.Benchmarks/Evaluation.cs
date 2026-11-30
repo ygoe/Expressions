@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using BenchmarkDotNet.Attributes;
 using Unclassified.Expressions.AstNodes;
 

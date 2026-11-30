@@ -1,8 +1,22 @@
-﻿namespace Unclassified.Expressions.UnitTests;
+namespace Unclassified.Expressions.UnitTests;
 
 [TestClass]
 public sealed class DoubleOrStringShould
 {
+	public static IEnumerable<object?[]> CompareValuesRows =>
+	[
+		[new DoubleOrString(5), DoubleOrString.Convert("5.0"), 0],
+		[new DoubleOrString(2), DoubleOrString.Convert("10"), -1],
+		[DoubleOrString.Convert("5.0"), new DoubleOrString("5.0"), 0],
+		[new DoubleOrString(5), new DoubleOrString("5.0"), -1],
+		[new DoubleOrString(10), new DoubleOrString("9"), -1],
+		[new DoubleOrString("B"), new DoubleOrString("a"), -1],
+		[new DoubleOrString("b"), new DoubleOrString("a"), 1],
+		[DoubleOrString.Null, DoubleOrString.Null, 0],
+		[DoubleOrString.Null, new DoubleOrString(""), null],
+		[new DoubleOrString(5), DoubleOrString.Null, null],
+	];
+
 	[TestMethod]
 	public void ConvertNull()
 	{
@@ -125,39 +139,6 @@ public sealed class DoubleOrStringShould
 	}
 
 	[TestMethod]
-	[DataRow(null)]
-	[DataRow(" ")]
-	[DataRow("abc")]
-	[DataRow("0x10")]
-	[DataRow("1,000.5")]
-	[DataRow("1.000,5")]
-	[DataRow("1.000.000")]
-	[DataRow("1,,5")]
-	[DataRow("Infinity")]
-	[DataRow("NaN")]
-	[DataRow("1e400")]
-	public void RejectNoNumber(string? str)
-	{
-		bool isNumber = DoubleOrString.TryParseNumber(str, out _);
-
-		Assert.IsFalse(isNumber);
-	}
-
-	public static IEnumerable<object?[]> CompareValuesRows =>
-	[
-		[new DoubleOrString(5), DoubleOrString.Convert("5.0"), 0],
-		[new DoubleOrString(2), DoubleOrString.Convert("10"), -1],
-		[DoubleOrString.Convert("5.0"), new DoubleOrString("5.0"), 0],
-		[new DoubleOrString(5), new DoubleOrString("5.0"), -1],
-		[new DoubleOrString(10), new DoubleOrString("9"), -1],
-		[new DoubleOrString("B"), new DoubleOrString("a"), -1],
-		[new DoubleOrString("b"), new DoubleOrString("a"), 1],
-		[DoubleOrString.Null, DoubleOrString.Null, 0],
-		[DoubleOrString.Null, new DoubleOrString(""), null],
-		[new DoubleOrString(5), DoubleOrString.Null, null],
-	];
-
-	[TestMethod]
 	[DynamicData(nameof(CompareValuesRows))]
 	public void CompareValues(DoubleOrString left, DoubleOrString right, int? expectedSign)
 	{
@@ -204,7 +185,7 @@ public sealed class DoubleOrStringShould
 
 		Assert.AreEqual(equals, da.Equals(db));
 		Assert.AreEqual(equals, da.Equals((object?)db));
-		Assert.AreEqual(false, da.Equals(this));
+		Assert.IsFalse(da.Equals(this));
 		Assert.AreEqual(equals, da == db);
 		Assert.AreEqual(!equals, da != db);
 	}
@@ -219,52 +200,5 @@ public sealed class DoubleOrStringShould
 
 		Assert.AreEqual(da, db);
 		Assert.AreEqual(da.GetHashCode(), db.GetHashCode());
-	}
-
-	[TestMethod]
-	[DataRow(null)]
-	[DataRow("")]
-	[DataRow("abc")]
-	public void FailToGetNumber(object? value)
-	{
-		var dos = DoubleOrString.Convert(value);
-
-		Assert.Throws<FormatException>(() => dos.GetNumber());
-
-		LineCol lineCol = new(3, 78);
-		try
-		{
-			dos.GetNumber(lineCol);
-			Assert.Fail("Expected exception was not thrown.");
-		}
-		catch (FormatException ex)
-		{
-			if (!ex.Message.Contains($" in line {lineCol.Line}, column {lineCol.Column}"))
-				Assert.Fail("Exception message does not have the expected line or column: " + ex.Message);
-		}
-	}
-
-	[TestMethod]
-	[DataRow(null)]
-	[DataRow("")]
-	[DataRow("abc")]
-	public void FailToGetInteger(object? value)
-	{
-		var dos = DoubleOrString.Convert(value);
-
-		Assert.Throws<FormatException>(() => dos.GetInteger());
-		Assert.Throws<InvalidOperationException>(() => dos.Integer);
-
-		LineCol lineCol = new(3, 78);
-		try
-		{
-			dos.GetInteger(lineCol);
-			Assert.Fail("Expected exception was not thrown.");
-		}
-		catch (FormatException ex)
-		{
-			if (!ex.Message.Contains($" in line {lineCol.Line}, column {lineCol.Column}"))
-				Assert.Fail("Exception message does not have the expected line or column: " + ex.Message);
-		}
 	}
 }

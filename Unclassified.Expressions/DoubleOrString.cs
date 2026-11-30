@@ -228,12 +228,14 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	public double GetNumber(LineCol lineCol)
 	{
 		if (!TryGetNumber(out double number))
-			throw new FormatException($"Value \"{String}\" cannot be interpreted as number in line {lineCol.Line}, column {lineCol.Column}.");
+			throw new FormatException(
+				$"Value \"{String}\" cannot be interpreted as number in line {lineCol.Line}, column {lineCol.Column}.");
 		return number;
 	}
 
 	/// <summary>
-	/// Returns the number value, rounded as integer, and throws an exception if the value is not a number.
+	/// Returns the number value, rounded as integer, and throws an exception if the value is not a
+	/// number.
 	/// </summary>
 	/// <returns>The integer number value.</returns>
 	/// <exception cref="FormatException">When the value is not a number.</exception>
@@ -243,7 +245,8 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	}
 
 	/// <summary>
-	/// Returns the number value, rounded as integer, and throws an exception if the value is not a number.
+	/// Returns the number value, rounded as integer, and throws an exception if the value is not a
+	/// number.
 	/// </summary>
 	/// <param name="lineCol">The line and column to include in the exception message.</param>
 	/// <returns>The integer number value.</returns>

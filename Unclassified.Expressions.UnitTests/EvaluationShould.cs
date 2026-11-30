@@ -1,9 +1,9 @@
-﻿using static Unclassified.Expressions.UnitTests.TestHelpers;
+using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
 
 namespace Unclassified.Expressions.UnitTests;
 
 [TestClass]
-public sealed class ParserShouldEvaluate
+public sealed class EvaluationShould
 {
 	[TestMethod]
 	[DataRow("1 + 23", 24.0)]
@@ -40,21 +40,18 @@ public sealed class ParserShouldEvaluate
 	[DataRow("3 ?? 4", 3.0)]
 	[DataRow("null ?? 2", 2.0)]
 	[DataRow("null ?? null", null)]
-	public void NumberOperators(string expression, object? expectedResult)
+	public void ApplyBinaryOperatorToNumbers(string expression, object? expectedResult)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
 
 	[TestMethod]
 	[DataRow(@"""a\x20b""", "a b")]
-	[DataRow(@"""a\u2030""", "a\u2030")]
+	[DataRow(@"""a‰""", "a‰")]
 	[DataRow(@"""abc""+12", "abc12")]
 	[DataRow(@"4 + ""x"" + 0", "4x0")]
 	[DataRow(@"""abc"" + ""\t""", "abc\t")]
@@ -74,14 +71,11 @@ public sealed class ParserShouldEvaluate
 	[DataRow(@"null || null", 0.0)]
 	[DataRow(@"""a"" ^^ ""b""", 0.0)]
 	[DataRow(@"null ^^ null", 0.0)]
-	public void StringOperators(string expression, object? expectedResult)
+	public void ApplyBinaryOperatorToStrings(string expression, object? expectedResult)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
@@ -102,14 +96,11 @@ public sealed class ParserShouldEvaluate
 	[DataRow("4 >= 4", 1.0)]
 	[DataRow("4 >= 5", 0.0)]
 	[DataRow("25 < -6", 0.0)]
-	public void NumberComparisons(string expression, object? expectedResult)
+	public void CompareNumbers(string expression, object? expectedResult)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
@@ -152,14 +143,11 @@ public sealed class ParserShouldEvaluate
 	[DataRow(@"null == null", 1.0)]
 	[DataRow(@"null != null", 0.0)]
 	[DataRow(@"1.5 == ""1,5""", 1.0)]
-	public void StringComparisons(string expression, object? expectedResult)
+	public void CompareStrings(string expression, object? expectedResult)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
@@ -176,14 +164,11 @@ public sealed class ParserShouldEvaluate
 	[DataRow("-2", -2.0)]
 	[DataRow("--2", 2.0)]
 	[DataRow("~255", (double)unchecked((int)0xFFFFFF00))]
-	public void UnaryOperators(string expression, object? expectedResult)
+	public void ApplyUnaryOperator(string expression, object? expectedResult)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
@@ -195,22 +180,15 @@ public sealed class ParserShouldEvaluate
 	[DataRow("c", null)]
 	[DataRow("c + 1", "1")]
 	[DataRow("1 + c", "1")]
-	public void Variables(string expression, object? expectedValue)
+	public void ReadVariable(string expression, object? expectedValue)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 		context.Variables["a"] = 1;
 		context.Variables["b"] = 2;
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
-		DoubleOrString expectedResult =
-			expectedValue is double d ?
-			new DoubleOrString(d) :
-			new DoubleOrString(expectedValue as string);
-		Assert.AreEqual(expectedResult, actualResult);
+		Assert.AreEqual(ToDoubleOrString(expectedValue), actualResult);
 	}
 
 	[TestMethod]
@@ -220,21 +198,16 @@ public sealed class ParserShouldEvaluate
 	[DataRow("text == 5", 0.0)]
 	[DataRow(@"text == ""5.0""", 1.0)]
 	[DataRow("text < 10", 0.0)]
-	public void StringWithoutNumberValue(string expression, object? expectedValue)
+	public void UseStringWithoutNumberValueAsNumberOnlyWhereNeeded(
+		string expression,
+		object? expectedValue)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 		context.Variables["text"] = new DoubleOrString("5.0");
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
-		DoubleOrString expectedResult =
-			expectedValue is double d ?
-			new DoubleOrString(d) :
-			new DoubleOrString(expectedValue as string);
-		Assert.AreEqual(expectedResult, actualResult);
+		Assert.AreEqual(ToDoubleOrString(expectedValue), actualResult);
 	}
 
 	[TestMethod]
@@ -244,7 +217,7 @@ public sealed class ParserShouldEvaluate
 	[DataRow("* 2", 8.0)]
 	[DataRow("* 2 + ten", 18.0)]
 	[DataRow("1 + value * 2", 9.0)]
-	public void ImplicitVariable(string expression, object? expectedValue)
+	public void EvaluateTokensWithInsertedImplicitVariable(string expression, object? expectedValue)
 	{
 		var tokens = GetFirstTokens(expression);
 
@@ -283,43 +256,56 @@ public sealed class ParserShouldEvaluate
 
 		DoubleOrString actualResult = ast.Evaluate(context);
 
-		DoubleOrString expectedResult =
-			expectedValue is double d ?
-			new DoubleOrString(d) :
-			new DoubleOrString(expectedValue as string);
-		Assert.AreEqual(expectedResult, actualResult);
+		Assert.AreEqual(ToDoubleOrString(expectedValue), actualResult);
 	}
 
 	[TestMethod]
 	[DataRow("a = 10", "a", 10.0)]
 	[DataRow("def = \"DEF\"", "def", "DEF")]
-	public void Assignments(string expression, string variableName, object? expectedResult)
+	public void AssignVariable(string expression, string variableName, object? expectedResult)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), context.Variables[variableName]);
 	}
 
 	[TestMethod]
-	public void ChainedAssignments()
+	public void AssignChainedVariables()
 	{
-		var tokens = GetFirstTokens("a = b = 5");
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate("a = b = 5", context);
 
 		Assert.AreEqual(new DoubleOrString(5.0), actualResult);
 		Assert.AreEqual(new DoubleOrString(5), context.Variables["a"]);
 		Assert.AreEqual(new DoubleOrString(5), context.Variables["b"]);
 		Assert.IsFalse(context.Variables.ContainsKey("c"));
+	}
+
+	[TestMethod]
+	public void KeepVariablesAcrossExpressions()
+	{
+		var context = new EvaluationContext();
+		context.Variables["x"] = 20;
+		var tokenLists = GetTokens(
+			"""
+			a = 5
+			b = a + x
+			x = x * 2
+			x = x + b
+			""");
+
+		foreach (var tokens in tokenLists)
+		{
+			var parser = new Parser(tokens);
+			var ast = parser.ParseExpression();
+			ast.Evaluate(context);
+		}
+
+		Assert.AreEqual(65.0, context.Variables["x"]);
 	}
 
 	[TestMethod]
@@ -329,24 +315,18 @@ public sealed class ParserShouldEvaluate
 	[DataRow("sum(1)", 1.0)]
 	[DataRow("sum(1, 3)", 4.0)]
 	[DataRow("sum(1, 3, \"5\")", 9.0)]
-	public void FunctionCalls(string expression, object? expectedResult)
+	public void CallFunction(string expression, object? expectedResult)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 		context.Functions["abs"] = (argCount, args) =>
 		{
 			if (argCount != 1)
 				throw new ArgumentException("The abs function expects exactly 1 argument.");
-			return Math.Abs(ConvertToDouble(args.First()));
+			return Math.Abs(args.First().GetNumber());
 		};
-		context.Functions["sum"] = (argCount, args) =>
-		{
-			return args.Select(a => (double?)ConvertToDouble(a)).Sum() ?? 0;
-		};
+		context.Functions["sum"] = (argCount, args) => args.Sum(a => a.GetNumber());
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
@@ -363,7 +343,7 @@ public sealed class ParserShouldEvaluate
 	{
 		var context = CreateLazinessTestContext();
 
-		DoubleOrString actualResult = EvaluateExpression(expression, context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
@@ -377,29 +357,17 @@ public sealed class ParserShouldEvaluate
 	{
 		var context = CreateLazinessTestContext();
 
-		Assert.Throws<ExpressionEvaluationException>(() => EvaluateExpression(expression, context));
+		Assert.ThrowsExactly<ExpressionEvaluationException>(() => Evaluate(expression, context));
 	}
 
 	[TestMethod]
-	public void SkipFunctionArgumentNotAccessed()
+	public void SkipUnaccessedFunctionArgument()
 	{
 		var context = CreateLazinessTestContext();
 
-		DoubleOrString actualResult = EvaluateExpression("pick(1, fail(), 5)", context);
+		DoubleOrString actualResult = Evaluate("pick(1, fail(), 5)", context);
 
 		Assert.AreEqual(new DoubleOrString(5.0), actualResult);
-	}
-
-	[TestMethod]
-	public void FailWithInnermostFunctionOnAccessedFailingArgument()
-	{
-		var context = CreateLazinessTestContext();
-
-		var ex = Assert.Throws<ExpressionEvaluationException>(
-			() => EvaluateExpression("pick(0, fail(), 5)", context));
-
-		Assert.IsInstanceOfType<InvalidOperationException>(ex.InnerException);
-		StringAssert.Contains(ex.Message, "\"fail\"");
 	}
 
 	[TestMethod]
@@ -408,7 +376,7 @@ public sealed class ParserShouldEvaluate
 		var context = CreateLazinessTestContext();
 		context.Variables["n"] = 0;
 
-		DoubleOrString actualResult = EvaluateExpression("twice(n = n + 1)", context);
+		DoubleOrString actualResult = Evaluate("twice(n = n + 1)", context);
 
 		Assert.AreEqual(new DoubleOrString(2.0), actualResult);
 		Assert.AreEqual(new DoubleOrString(1.0), context.Variables["n"]);
@@ -419,73 +387,22 @@ public sealed class ParserShouldEvaluate
 	[DataRow("$12!", 3.0)]
 	[DataRow("5 + #23", 9.0)]
 	[DataRow("$999", null)]
-	public void References(string expression, object? expectedResult)
+	public void ReadReference(string expression, object? expectedResult)
 	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
 		var context = new EvaluationContext();
 		context.References["$11"] = 2.0;
 		context.References["$12"] = 3.0;
 		context.References["#23"] = 4.0;
 
-		DoubleOrString actualResult = ast.Evaluate(context);
+		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
 
-	[TestMethod]
-	public void MultipleAssignments()
-	{
-		var context = new EvaluationContext();
-		context.Variables["x"] = 20;
-
-		var tokenLists = GetTokens(
-			"""
-			a = 5
-			b = a + x
-			x = x * 2
-			x = x + b
-			""");
-		foreach (var tokens in tokenLists)
-		{
-			var parser = new Parser(tokens);
-			var ast = parser.ParseExpression();
-
-			ast.Evaluate(context);
-		}
-
-		Assert.AreEqual(65.0, context.Variables["x"]);
-	}
-
 	/// <summary>
-	/// Creates a context with functions that show which arguments are evaluated: <c>fail()</c>
-	/// throws, <c>pick(i, …)</c> returns argument i + 1 by index, and <c>twice(x)</c> returns the
-	/// sum of reading its argument twice.
+	/// Converts an expected value of a data row without parsing a numeric string, unlike
+	/// <see cref="DoubleOrString.Convert"/>.
 	/// </summary>
-	private static EvaluationContext CreateLazinessTestContext()
-	{
-		var context = new EvaluationContext();
-		context.Functions["fail"] = (argCount, args) =>
-			throw new InvalidOperationException("Evaluated.");
-		context.Functions["pick"] = (argCount, args) =>
-		{
-			var argsList = (IReadOnlyList<DoubleOrString>)args;
-			return argsList[(int)argsList[0].Number + 1];
-		};
-		context.Functions["twice"] = (argCount, args) =>
-		{
-			var argsList = (IReadOnlyList<DoubleOrString>)args;
-			return argsList[0].Number + argsList[0].Number;
-		};
-		return context;
-	}
-
-	private static DoubleOrString EvaluateExpression(string expression, EvaluationContext context)
-	{
-		var tokens = GetFirstTokens(expression);
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
-		return ast.Evaluate(context);
-	}
+	private static DoubleOrString ToDoubleOrString(object? value) =>
+		value is double d ? new DoubleOrString(d) : new DoubleOrString(value as string);
 }

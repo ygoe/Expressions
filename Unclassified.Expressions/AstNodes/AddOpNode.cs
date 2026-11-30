@@ -1,4 +1,3 @@
-﻿
 namespace Unclassified.Expressions.AstNodes;
 
 /// <summary>

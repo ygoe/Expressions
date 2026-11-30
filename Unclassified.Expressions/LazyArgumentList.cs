@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using Unclassified.Expressions.AstNodes;
 
 namespace Unclassified.Expressions;

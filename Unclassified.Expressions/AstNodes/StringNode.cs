@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 
 namespace Unclassified.Expressions.AstNodes;
@@ -8,6 +8,9 @@ namespace Unclassified.Expressions.AstNodes;
 /// </summary>
 public class StringNode : AstNode
 {
+	private bool isInterpreted;
+	private DoubleOrString interpretedValue;
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="StringNode"/> class.
 	/// </summary>
@@ -24,17 +27,14 @@ public class StringNode : AstNode
 	/// </summary>
 	public string Value { get; }
 
-	private bool isInterpreted;
-	private DoubleOrString interpretedValue;
-
 	/// <inheritdoc/>
 	public override DoubleOrString Evaluate(EvaluationContext context)
 	{
 		if (!isInterpreted)
 		{
-			isInterpreted = true;
 			string str = GetStringValue();
 			interpretedValue = DoubleOrString.Convert(str);
+			isInterpreted = true;
 		}
 		return interpretedValue;
 	}
@@ -76,7 +76,8 @@ public class StringNode : AstNode
 							't' => '\t',
 							'"' => '"',
 							'\\' => '\\',
-							_ => throw new FormatException($"Invalid escape sequence \"\\{ch2}\" in line {LineCol.Line}, column {LineCol.Column + i}.")
+							_ => throw new FormatException(
+								$"Invalid escape sequence \"\\{ch2}\" in line {LineCol.Line}, column {LineCol.Column + i}.")
 						});
 						break;
 				}

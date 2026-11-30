@@ -1,4 +1,4 @@
-﻿namespace Unclassified.Expressions.AstNodes;
+namespace Unclassified.Expressions.AstNodes;
 
 /// <summary>
 /// Represents a function call node in an abstract syntax tree (AST).
@@ -37,7 +37,8 @@ public class FunctionCallNode : AstNode
 	public override DoubleOrString Evaluate(EvaluationContext context)
 	{
 		if (!context.Functions.TryGetValue(FunctionName, out var func))
-			throw new ExpressionEvaluationException($"Unknown function name \"{FunctionName}\" in line {LineCol.Line}, column {LineCol.Column}.");
+			throw new ExpressionEvaluationException(
+				$"Unknown function name \"{FunctionName}\" in line {LineCol.Line}, column {LineCol.Column}.");
 
 		try
 		{
@@ -51,7 +52,10 @@ public class FunctionCallNode : AstNode
 		}
 		catch (Exception ex)
 		{
-			throw new ExpressionEvaluationException($"Function \"{FunctionName}\" in line {LineCol.Line}, column {LineCol.Column} failed: {ex.Message}", ex);
+			throw new ExpressionEvaluationException(
+				$"Function \"{FunctionName}\" failed with \"{ex.Message}\" " +
+					$"in line {LineCol.Line}, column {LineCol.Column}.",
+				ex);
 		}
 	}
 

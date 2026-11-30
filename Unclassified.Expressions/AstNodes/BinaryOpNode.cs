@@ -1,4 +1,4 @@
-﻿namespace Unclassified.Expressions.AstNodes;
+namespace Unclassified.Expressions.AstNodes;
 
 /// <summary>
 /// Represents a binary operator node in an abstract syntax tree (AST).
@@ -34,7 +34,7 @@ public abstract class BinaryOpNode : AstNode
 	/// <inheritdoc/>
 	public override bool Equals(object? obj) =>
 		obj is BinaryOpNode binaryOpNode &&
-		obj.GetType() == obj.GetType() &&
+		obj.GetType() == GetType() &&
 		binaryOpNode.Left.Equals(Left) &&
 		binaryOpNode.Right.Equals(Right);
 

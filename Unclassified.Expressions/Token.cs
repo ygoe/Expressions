@@ -1,4 +1,4 @@
-﻿namespace Unclassified.Expressions;
+namespace Unclassified.Expressions;
 
 /// <summary>
 /// Defines token types that the <see cref="Lexer"/> can identify in an expression.

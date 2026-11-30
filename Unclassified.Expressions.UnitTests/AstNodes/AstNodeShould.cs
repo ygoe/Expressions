@@ -1,0 +1,104 @@
+using Unclassified.Expressions.AstNodes;
+using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
+
+namespace Unclassified.Expressions.UnitTests.AstNodes;
+
+[TestClass]
+public sealed class AstNodeShould
+{
+	private static readonly NumberNode numNode = new(0, default);
+	private static readonly StringNode strNode = new("", default);
+
+	public static IEnumerable<object[]> EqualNodeRows =>
+	[
+		[new AddOpNode(numNode, numNode, default), new AddOpNode(numNode, numNode, default)],
+		[new AssignmentNode("a", numNode, default), new AssignmentNode("a", numNode, default)],
+		[new BitwiseNotOpNode(numNode, default), new BitwiseNotOpNode(numNode, default)],
+		[new FunctionCallNode("a", [numNode], default), new FunctionCallNode("a", [numNode], default)],
+		[new NumberNode(12, default), new NumberNode(12, default)],
+		[new ReferenceNode("a", default), new ReferenceNode("a", default)],
+		[new StringNode("a", default), new StringNode("a", default)],
+		[new VariableNode("a", default), new VariableNode("a", default)],
+	];
+
+	public static IEnumerable<object[]> DifferentNodeRows =>
+	[
+		[new AddOpNode(numNode, numNode, default), new AddOpNode(numNode, strNode, default)],
+		[new AddOpNode(numNode, numNode, default), new SubtractOpNode(numNode, numNode, default)],
+		[new AddOpNode(numNode, numNode, default), numNode],
+		[new AssignmentNode("a", numNode, default), new AssignmentNode("a", strNode, default)],
+		[new AssignmentNode("a", numNode, default), new AssignmentNode("b", numNode, default)],
+		[new AssignmentNode("a", numNode, default), numNode],
+		[new BitwiseNotOpNode(numNode, default), new BitwiseNotOpNode(strNode, default)],
+		[new BitwiseNotOpNode(numNode, default), new NegateOpNode(numNode, default)],
+		[new BitwiseNotOpNode(numNode, default), numNode],
+		[new FunctionCallNode("a", [numNode], default), new FunctionCallNode("a", [strNode], default)],
+		[new FunctionCallNode("a", [numNode], default), new FunctionCallNode("a", [], default)],
+		[new FunctionCallNode("a", [numNode], default), new FunctionCallNode("b", [numNode], default)],
+		[new FunctionCallNode("a", [numNode], default), numNode],
+		[new NumberNode(12, default), new NumberNode(34, default)],
+		[new NumberNode(12, default), strNode],
+		[new ReferenceNode("a", default), new ReferenceNode("b", default)],
+		[new ReferenceNode("a", default), strNode],
+		[new StringNode("a", default), new StringNode("b", default)],
+		[new StringNode("a", default), strNode],
+		[new VariableNode("a", default), new VariableNode("b", default)],
+		[new VariableNode("a", default), strNode],
+	];
+
+	public static IEnumerable<object[]> NodeCountRows =>
+	[
+		[new AssignmentNode("", numNode, default), 2],
+		[new AddOpNode(numNode, numNode, default), 3],
+		[new FunctionCallNode("", [], default), 1],
+		[new FunctionCallNode("", [numNode], default), 2],
+		[numNode, 1],
+		[new ReferenceNode("", default), 1],
+		[strNode, 1],
+		[new NegateOpNode(numNode, default), 2],
+		[new VariableNode("", default), 1],
+	];
+
+	[TestMethod]
+	[DynamicData(nameof(EqualNodeRows))]
+	public void EqualNodeWithSameStructure(AstNode node, AstNode other)
+	{
+		bool isEqual = node.Equals(other);
+
+		Assert.IsTrue(isEqual);
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(DifferentNodeRows))]
+	public void DifferFromNodeWithOtherStructure(AstNode node, AstNode other)
+	{
+		bool isEqual = node.Equals(other);
+
+		Assert.IsFalse(isEqual);
+	}
+
+	[TestMethod]
+	public void TraverseNodesInDepthFirstOrder()
+	{
+		var ast = Parse("xy = (1 + 2) * 3");
+
+		var nodes = ast.TraverseNodes().ToList();
+
+		Assert.HasCount(6, nodes);
+		Assert.IsInstanceOfType<AssignmentNode>(nodes[0]);
+		Assert.IsInstanceOfType<MultiplyOpNode>(nodes[1]);
+		Assert.IsInstanceOfType<AddOpNode>(nodes[2]);
+		Assert.AreEqual(1, ((NumberNode)nodes[3]).Value);
+		Assert.AreEqual(2, ((NumberNode)nodes[4]).Value);
+		Assert.AreEqual(3, ((NumberNode)nodes[5]).Value);
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(NodeCountRows))]
+	public void TraverseNodeWithAllChildren(AstNode node, int expectedCount)
+	{
+		int count = node.TraverseNodes().Count();
+
+		Assert.AreEqual(expectedCount, count);
+	}
+}

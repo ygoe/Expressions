@@ -1,16 +1,15 @@
-﻿using Unclassified.Expressions.AstNodes;
-using static Unclassified.Expressions.UnitTests.TestHelpers;
+using Unclassified.Expressions.AstNodes;
+using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
 
 namespace Unclassified.Expressions.UnitTests;
 
 [TestClass]
-public sealed class ParserShouldParse
+public sealed class ParserShould
 {
 	[TestMethod]
-	public void Addition()
+	public void ParseBinaryOperator()
 	{
-		var tokens = GetFirstTokens("1 + 23");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("1 + 23"));
 
 		var ast = parser.ParseExpression();
 
@@ -23,10 +22,9 @@ public sealed class ParserShouldParse
 	}
 
 	[TestMethod]
-	public void Negation()
+	public void ParseUnaryOperator()
 	{
-		var tokens = GetFirstTokens("!1");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("!1"));
 
 		var ast = parser.ParseExpression();
 
@@ -38,10 +36,9 @@ public sealed class ParserShouldParse
 	}
 
 	[TestMethod]
-	public void Parentheses()
+	public void ParseParentheses()
 	{
-		var tokens = GetFirstTokens("(1 + 2) * 3");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("(1 + 2) * 3"));
 
 		var ast = parser.ParseExpression();
 
@@ -57,10 +54,9 @@ public sealed class ParserShouldParse
 	}
 
 	[TestMethod]
-	public void Assignment()
+	public void ParseAssignment()
 	{
-		var tokens = GetFirstTokens("xy = (1 + 2) * 3");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("xy = (1 + 2) * 3"));
 
 		var ast = parser.ParseExpression();
 
@@ -79,10 +75,9 @@ public sealed class ParserShouldParse
 	}
 
 	[TestMethod]
-	public void VariableAccess()
+	public void ParseVariable()
 	{
-		var tokens = GetFirstTokens("1 + abc");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("1 + abc"));
 
 		var ast = parser.ParseExpression();
 
@@ -95,10 +90,9 @@ public sealed class ParserShouldParse
 	}
 
 	[TestMethod]
-	public void FunctionCall()
+	public void ParseFunctionCallWithoutArguments()
 	{
-		var tokens = GetFirstTokens("1 + abc()");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("1 + abc()"));
 
 		var ast = parser.ParseExpression();
 
@@ -111,10 +105,9 @@ public sealed class ParserShouldParse
 	}
 
 	[TestMethod]
-	public void FunctionCallWithSimpleArgument()
+	public void ParseFunctionCallWithArgument()
 	{
-		var tokens = GetFirstTokens("1 + abc(4)");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("1 + abc(4)"));
 
 		var ast = parser.ParseExpression();
 
@@ -130,10 +123,9 @@ public sealed class ParserShouldParse
 	}
 
 	[TestMethod]
-	public void FunctionCallWithExpressionArgument()
+	public void ParseFunctionCallWithExpressionArgument()
 	{
-		var tokens = GetFirstTokens("1 + abc(2 * (3 + 4))");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("1 + abc(2 * (3 + 4))"));
 
 		var ast = parser.ParseExpression();
 
@@ -157,10 +149,9 @@ public sealed class ParserShouldParse
 	}
 
 	[TestMethod]
-	public void FunctionCallWithSimpleArguments()
+	public void ParseFunctionCallWithArguments()
 	{
-		var tokens = GetFirstTokens("abc(1, 2, \"3\")");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("abc(1, 2, \"3\")"));
 
 		var ast = parser.ParseExpression();
 
@@ -177,10 +168,9 @@ public sealed class ParserShouldParse
 	}
 
 	[TestMethod]
-	public void NestedFunctionCalls()
+	public void ParseNestedFunctionCalls()
 	{
-		var tokens = GetFirstTokens("abc(1 + x(2, 3), 4)");
-		var parser = new Parser(tokens);
+		var parser = new Parser(GetFirstTokens("abc(1 + x(2, 3), 4)"));
 
 		var ast = parser.ParseExpression();
 
@@ -202,26 +192,5 @@ public sealed class ParserShouldParse
 				],
 				new LineCol(1, 1)),
 			ast);
-	}
-
-	[TestMethod]
-	public void TraverseNodes()
-	{
-		var tokens = GetFirstTokens("xy = (1 + 2) * 3");
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
-
-		var nodes = ast.TraverseNodes().ToList();
-
-		Assert.AreEqual(6, nodes.Count);
-		Assert.IsInstanceOfType<AssignmentNode>(nodes[0]);
-		Assert.IsInstanceOfType<MultiplyOpNode>(nodes[1]);
-		Assert.IsInstanceOfType<AddOpNode>(nodes[2]);
-		Assert.IsInstanceOfType<NumberNode>(nodes[3]);
-		Assert.AreEqual(1, ((NumberNode)nodes[3]).Value);
-		Assert.IsInstanceOfType<NumberNode>(nodes[4]);
-		Assert.AreEqual(2, ((NumberNode)nodes[4]).Value);
-		Assert.IsInstanceOfType<NumberNode>(nodes[5]);
-		Assert.AreEqual(3, ((NumberNode)nodes[5]).Value);
 	}
 }

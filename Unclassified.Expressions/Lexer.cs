@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 
 namespace Unclassified.Expressions;
 
@@ -31,7 +31,7 @@ public partial class Lexer
 
 	// Hint: \G matches at the start with the startat parameter > 0 whereas ^ only works for startat == 0
 
-	[GeneratedRegex(@"\G-?\d+(?:\.\d+)?")]
+	[GeneratedRegex(@"\G-?[0-9]+(?:\.[0-9]+)?")]
 	private static partial Regex NumberRegex();
 
 	[GeneratedRegex(@"\G""(?:\\x[0-9A-Fa-f]{2}|\\u[0-9A-Fa-f]{4}|\\.|[^""\\\n])*""")]
@@ -44,7 +44,7 @@ public partial class Lexer
 	// ! suffix is not recognised with a single = afterwards, but is recognised with == afterwards
 	// to correctly recognise following valid operators without spaces. Assignment to a reference
 	// with ! suffix is not allowed anyway.
-	[GeneratedRegex(@"\G(?:\$\d+(?:P[-.0-9A-Z]*[A-Z])?(?:!(?!=)|!(?===))?|#\d+)")]
+	[GeneratedRegex(@"\G(?:\$[0-9]+(?:P[-.0-9A-Z]*[A-Z])?(?:!(?!=)|!(?===))?|#[0-9]+)")]
 	private static partial Regex ReferenceRegex();
 
 	// Longer operators first so that they are recognised as single instead of possibly two shorter operators

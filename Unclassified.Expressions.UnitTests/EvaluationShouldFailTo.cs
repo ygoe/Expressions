@@ -1,0 +1,96 @@
+using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
+
+namespace Unclassified.Expressions.UnitTests;
+
+[TestClass]
+public sealed class EvaluationShouldFailTo
+{
+	[TestMethod]
+	[DataRow(@"""ab\c""", 1, 4)]
+	public void EvaluateInvalidEscapeSequence(string input, int line, int column)
+	{
+		var context = new EvaluationContext();
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => Evaluate(input, context));
+
+		Assert.Contains("Invalid escape sequence", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
+	public void EvaluateInvalidEscapeSequenceAgain()
+	{
+		var ast = Parse(@"""ab\c""");
+		var context = new EvaluationContext();
+		Assert.ThrowsExactly<FormatException>(() => ast.Evaluate(context));
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => ast.Evaluate(context));
+
+		Assert.Contains("Invalid escape sequence", ex.Message);
+	}
+
+	[TestMethod]
+	[DataRow(@"1 / ""a""", 1, 5)]
+	[DataRow(@"-""a""", 1, 2)]
+	public void UseNonNumericStringAsNumber(string input, int line, int column)
+	{
+		var context = new EvaluationContext();
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => Evaluate(input, context));
+
+		Assert.Contains("cannot be interpreted as number", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
+	[DataRow(@"""a"" * ""b""", 1, 1)]
+	public void MultiplyTwoStrings(string input, int line, int column)
+	{
+		var context = new EvaluationContext();
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => Evaluate(input, context));
+
+		Assert.Contains("does not accept two string operands", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
+	[DataRow("f()", 1, 1)]
+	[DataRow("1 + f(2)", 1, 5)]
+	public void CallUndefinedFunction(string input, int line, int column)
+	{
+		var context = new EvaluationContext();
+
+		var ex = Assert.ThrowsExactly<ExpressionEvaluationException>(
+			() => Evaluate(input, context));
+
+		Assert.Contains("Unknown function name \"f\"", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
+	public void CallFailingFunction()
+	{
+		var context = CreateLazinessTestContext();
+
+		var ex = Assert.ThrowsExactly<ExpressionEvaluationException>(
+			() => Evaluate("1 + fail()", context));
+
+		Assert.IsInstanceOfType<InvalidOperationException>(ex.InnerException);
+		Assert.Contains("Function \"fail\" failed with \"Evaluated.\"", ex.Message);
+		AssertPosition(ex, 1, 5);
+	}
+
+	[TestMethod]
+	public void CallFunctionWithFailingArgument()
+	{
+		var context = CreateLazinessTestContext();
+
+		var ex = Assert.ThrowsExactly<ExpressionEvaluationException>(
+			() => Evaluate("pick(0, fail(), 5)", context));
+
+		Assert.IsInstanceOfType<InvalidOperationException>(ex.InnerException);
+		Assert.Contains("\"fail\"", ex.Message);
+		AssertPosition(ex, 1, 9);
+	}
+}

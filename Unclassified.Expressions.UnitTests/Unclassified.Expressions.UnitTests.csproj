@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="Unclassified.Expressions.UnitTests.TestSupport" />
   </ItemGroup>
 
 </Project>

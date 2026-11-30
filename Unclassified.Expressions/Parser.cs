@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using System.Diagnostics;
+using System.Globalization;
 using Unclassified.Expressions.AstNodes;
 
 namespace Unclassified.Expressions;
@@ -22,20 +23,6 @@ public class Parser
 
 	private Token Current => position < tokens.Count ? tokens[position] : new Token();
 
-	private Token Consume(TokenType type)
-	{
-		var token = position < tokens.Count ? tokens[position++] : new Token();
-		if (token.Type == TokenType.None)
-			throw new FormatException("Unexpected end.");
-		if (token.Type != type)
-			throw new FormatException($"Unexpected token type {token.Type} in line {token.LineCol.Line}, column {token.LineCol.Column} instead of {type}.");
-		return token;
-	}
-
-	private bool Match(TokenType type) => Current.Type == type;
-
-	private bool MatchNext(TokenType type) => position + 1 < tokens.Count && tokens[position + 1].Type == type;
-
 	/// <summary>
 	/// Parses the expression tokens into an abstract syntax tree.
 	/// </summary>
@@ -46,9 +33,24 @@ public class Parser
 		position = 0;
 		var node = ParseAssignment();
 		if (Current.Type != TokenType.None)
-			throw new FormatException($"Unexpected token type {Current.Type} in line {Current.LineCol.Line}, column {Current.LineCol.Column}: {Current.Value}");
+			throw new FormatException(GetUnexpectedTokenMessage(Current));
 		return node;
 	}
+
+	private Token Consume(TokenType type)
+	{
+		var token = position < tokens.Count ? tokens[position++] : new Token();
+		if (token.Type == TokenType.None)
+			throw new FormatException("Unexpected end.");
+		if (token.Type != type)
+			throw new FormatException(GetUnexpectedTokenMessage(token, type));
+		return token;
+	}
+
+	private bool Match(TokenType type) => Current.Type == type;
+
+	private bool MatchNext(TokenType type) =>
+		position + 1 < tokens.Count && tokens[position + 1].Type == type;
 
 	private AstNode ParseExpressionInternal()
 	{
@@ -70,10 +72,12 @@ public class Parser
 	private AstNode ParseBinaryExpression(int precedence)
 	{
 		AstNode left = ParseUnaryExpression();
-		while (Match(TokenType.Operator) && GetPrecedence(Current) <= precedence)
+		while (Match(TokenType.Operator) &&
+			GetBinaryPrecedence(Current) is int opPrecedence &&
+			opPrecedence <= precedence)
 		{
 			var op = Consume(TokenType.Operator);
-			var right = ParseBinaryExpression(GetPrecedence(op) - 1);
+			var right = ParseBinaryExpression(opPrecedence - 1);
 			left = op.Value switch
 			{
 				"+" => new AddOpNode(left, right, op.LineCol),
@@ -98,7 +102,8 @@ public class Parser
 				"<<" => new LeftShiftOpNode(left, right, op.LineCol),
 				">>" => new RightShiftOpNode(left, right, op.LineCol),
 				"-" => new SubtractOpNode(left, right, op.LineCol),
-				_ => throw new InvalidOperationException($"Invalid binary operator \"{op.Value}\"."),
+				// Unreachable, value already checked by GetBinaryPrecedence()
+				_ => throw new UnreachableException($"Invalid binary operator \"{op.Value}\"."),
 			};
 		}
 		return left;
@@ -116,7 +121,7 @@ public class Parser
 				"-" => new NegateOpNode(operand, op.LineCol),
 				"~" => new BitwiseNotOpNode(operand, op.LineCol),
 				// Unreachable, value already checked by IsUnaryOperator()
-				_ => throw new InvalidOperationException($"Invalid unary operator \"{op.Value}\"."),
+				_ => throw new UnreachableException($"Invalid unary operator \"{op.Value}\"."),
 			};
 		}
 		return ParsePrimary();
@@ -172,7 +177,14 @@ public class Parser
 		{
 			throw new FormatException("Unexpected end.");
 		}
-		throw new FormatException($"Unexpected token type {Current.Type} in line {Current.LineCol.Line}, column {Current.LineCol.Column}: {Current.Value}");
+		throw new FormatException(GetUnexpectedTokenMessage(Current));
+	}
+
+	private static string GetUnexpectedTokenMessage(Token token, TokenType? expectedType = null)
+	{
+		string expected = expectedType != null ? $" instead of {expectedType}" : "";
+		return $"Unexpected token type {token.Type} \"{token.Value}\"{expected} " +
+			$"in line {token.LineCol.Line}, column {token.LineCol.Column}.";
 	}
 
 	private static bool IsUnaryOperator(Token token) => token.Value switch
@@ -182,7 +194,13 @@ public class Parser
 	};
 
 	// C# reference: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/#operator-precedence
-	private static int GetPrecedence(Token token) => token.Value switch
+	/// <summary>
+	/// Returns the precedence of a binary operator, or null if the token is no binary operator.
+	/// </summary>
+	/// <remarks>
+	/// A lower value binds stronger. The values must match the operator table in README.md.
+	/// </remarks>
+	private static int? GetBinaryPrecedence(Token token) => token.Value switch
 	{
 		"**" => 1,
 
@@ -219,6 +237,6 @@ public class Parser
 
 		"??" => 13,
 
-		_ => int.MaxValue
+		_ => null
 	};
 }

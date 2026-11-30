@@ -1,0 +1,95 @@
+using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
+
+namespace Unclassified.Expressions.UnitTests;
+
+[TestClass]
+public sealed class ParserShouldFailTo
+{
+	[TestMethod]
+	[DataRow(@"1 ""a""", 1, 3)]
+	[DataRow("()", 1, 2)]
+	[DataRow("(,)", 1, 2)]
+	[DataRow("1,2", 1, 2)]
+	public void ParseUnexpectedToken(string input, int line, int column)
+	{
+		var parser = new Parser(GetFirstTokens(input));
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => parser.ParseExpression());
+
+		Assert.Contains("Unexpected token type", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
+	[DataRow("1 ! 2", 1, 3)]
+	[DataRow("(1 ~ 2)", 1, 4)]
+	public void ParseUnaryOperatorAsBinaryOperator(string input, int line, int column)
+	{
+		var parser = new Parser(GetFirstTokens(input));
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => parser.ParseExpression());
+
+		Assert.Contains("Unexpected token type Operator", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
+	[DataRow("* 2", 1, 1)]
+	[DataRow("1 + / 2", 1, 5)]
+	public void ParseBinaryOperatorAsUnaryOperator(string input, int line, int column)
+	{
+		var parser = new Parser(GetFirstTokens(input));
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => parser.ParseExpression());
+
+		Assert.Contains("Unexpected token type Operator", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
+	public void ParseIncompleteExpression()
+	{
+		var parser = new Parser(GetFirstTokens("1 +"));
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => parser.ParseExpression());
+
+		Assert.Contains("Unexpected end", ex.Message);
+	}
+
+	// The lexer rejects the token sequences of the following tests, so the tests build them
+	// directly, like an application that passes its own tokens to the parser.
+
+	[TestMethod]
+	public void ParseUnclosedParenthesis()
+	{
+		List<Token> tokens =
+		[
+			new Token(TokenType.ParenthesisOpen, "(", new LineCol(1, 1)),
+			new Token(TokenType.Number, "0", new LineCol(1, 2))
+		];
+		var parser = new Parser(tokens);
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => parser.ParseExpression());
+
+		Assert.Contains("Unexpected end", ex.Message);
+	}
+
+	[TestMethod]
+	public void ParseOtherTokenInsteadOfClosingParenthesis()
+	{
+		List<Token> tokens =
+		[
+			new Token(TokenType.ParenthesisOpen, "(", new LineCol(1, 1)),
+			new Token(TokenType.Number, "0", new LineCol(1, 2)),
+			new Token(TokenType.Number, "0", new LineCol(1, 3))
+		];
+		var parser = new Parser(tokens);
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => parser.ParseExpression());
+
+		Assert.Contains(
+			"Unexpected token type Number \"0\" instead of ParenthesisClose",
+			ex.Message);
+		AssertPosition(ex, 1, 3);
+	}
+}
