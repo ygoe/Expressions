@@ -55,6 +55,19 @@ public sealed class EvaluationShouldFailTo
 	}
 
 	[TestMethod]
+	[DataRow(@"""ab"" * 524289", 1, 6)]
+	[DataRow(@"2000000000 * ""a""", 1, 12)]
+	public void RepeatStringBeyondMaximumLength(string input, int line, int column)
+	{
+		var context = new EvaluationContext();
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => Evaluate(input, context));
+
+		Assert.Contains("exceeds the maximum string length", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
 	[DataRow("f()", 1, 1)]
 	[DataRow("1 + f(2)", 1, 5)]
 	public void CallUndefinedFunction(string input, int line, int column)

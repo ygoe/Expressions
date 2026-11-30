@@ -133,6 +133,8 @@ Operators largely follow the [C# language specification](https://learn.microsoft
 
 The operators `&&`, `||` and `??` evaluate their right operand only if the left operand does not already decide the result, like in C#: `&&` skips it if the left operand is false, `||` skips it if the left operand is true, and `??` skips it if the left operand is not null. An error in a skipped operand, such as a failing function call, does not fail the evaluation. All other binary operators evaluate both operands.
 
+The `*` operator repeats a string if one operand is a string and the other one is a number. The count is rounded to an integer, and a count of zero or less results in an empty string, like in Python. A result longer than 1 048 576 characters (`MultiplyOpNode.MaxRepeatLength`) is an error.
+
 ## Unary operators
 
 | Operator | Description |

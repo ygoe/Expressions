@@ -1,3 +1,4 @@
+using Unclassified.Expressions.AstNodes;
 using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
 
 namespace Unclassified.Expressions.UnitTests;
@@ -78,6 +79,29 @@ public sealed class EvaluationShould
 		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
+	}
+
+	[TestMethod]
+	[DataRow(@"""ab"" * 0")]
+	[DataRow(@"""ab"" * -1")]
+	[DataRow(@"-2 * ""ab""")]
+	public void RepeatStringZeroTimesForNonPositiveCount(string expression)
+	{
+		var context = new EvaluationContext();
+
+		DoubleOrString actualResult = Evaluate(expression, context);
+
+		Assert.AreEqual("", actualResult.GetString());
+	}
+
+	[TestMethod]
+	public void RepeatStringUpToMaximumLength()
+	{
+		var context = new EvaluationContext();
+
+		DoubleOrString actualResult = Evaluate(@"""ab"" * 524288", context);
+
+		Assert.HasCount(MultiplyOpNode.MaxRepeatLength, actualResult.GetString()!);
 	}
 
 	[TestMethod]
