@@ -47,6 +47,33 @@ public sealed class ParserShouldFailTo
 	}
 
 	[TestMethod]
+	[DataRow("f(a b)", 1, 5)]
+	[DataRow(@"f(""a"" ""b"")", 1, 7)]
+	public void ParseFunctionArgumentsWithoutComma(string input, int line, int column)
+	{
+		var parser = new Parser(GetFirstTokens(input));
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => parser.ParseExpression());
+
+		Assert.Contains("instead of ParenthesisClose", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
+	[DataRow("f(,1)", 1, 3)]
+	[DataRow("f(1,)", 1, 5)]
+	[DataRow("f(1,,2)", 1, 5)]
+	public void ParseFunctionCallWithEmptyArgument(string input, int line, int column)
+	{
+		var parser = new Parser(GetFirstTokens(input));
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => parser.ParseExpression());
+
+		Assert.Contains("Unexpected token type", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
 	public void ParseIncompleteExpression()
 	{
 		var parser = new Parser(GetFirstTokens("1 +"));

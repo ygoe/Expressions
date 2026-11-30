@@ -158,11 +158,14 @@ public class Parser
 				var funcName = Consume(TokenType.Identifier);
 				Consume(TokenType.ParenthesisOpen);
 				var args = new List<AstNode>();
-				while (!Match(TokenType.ParenthesisClose))
+				if (!Match(TokenType.ParenthesisClose))
 				{
 					args.Add(ParseExpressionInternal());
-					if (Match(TokenType.Comma))
+					while (Match(TokenType.Comma))
+					{
 						Consume(TokenType.Comma);
+						args.Add(ParseExpressionInternal());
+					}
 				}
 				Consume(TokenType.ParenthesisClose);
 				return new FunctionCallNode(funcName.Value, args, funcName.LineCol);

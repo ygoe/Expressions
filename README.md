@@ -155,7 +155,7 @@ The variables are stored in the `EvaluationContext` class.
 
 For expression evaluation, functions can be defined in a context class. Function names follow the same rules for identifiers as variable names.
 
-Specifying a function name with parentheses and optionally arguments in the expression calls the registered function and results in its return value.
+Specifying a function name with parentheses and optionally arguments in the expression calls the registered function and results in its return value. The arguments are separated by commas; a missing argument before or after a comma, as in `f(1,)`, is a syntax error.
 
 Functions can have a variable number of arguments. The parser will not check that the arguments match the function. Instead, the registered function receives the number of arguments and a sequence of their values and can decide on its own what to do with them. It may throw an error if it cannot handle the provided input.
 
