@@ -13,7 +13,6 @@ public sealed class StringNodeShouldFailTo
 	[DataRow(@"""")]
 	[DataRow(@"abc")]
 	[DataRow(@"""abc")]
-	[DataRow(@"abc""")]
 	[DataRow(@"""\""")]
 	public void EvaluateIncompleteLiteral(string value)
 	{

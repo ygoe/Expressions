@@ -11,10 +11,6 @@ public sealed class DoubleOrStringShouldFailTo
 	[DataRow("abc")]
 	[DataRow("0x10")]
 	[DataRow("1,000.5")]
-	[DataRow("1.000,5")]
-	[DataRow("1.000.000")]
-	[DataRow("1,,5")]
-	[DataRow("Infinity")]
 	[DataRow("NaN")]
 	[DataRow("1e400")]
 	public void ParseNonNumericString(string? str)

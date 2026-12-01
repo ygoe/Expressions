@@ -12,6 +12,25 @@ namespace Unclassified.Expressions.UnitTests.TestSupport;
 internal static class TestHelpers
 {
 	/// <summary>
+	/// Asserts that a syntax tree has the expected structure and node positions.
+	/// </summary>
+	/// <remarks>
+	/// <see cref="AstNode.Equals(object?)"/> only compares the structure, so the positions are
+	/// compared separately along <see cref="AstNode.TraverseNodes"/>.
+	/// </remarks>
+	public static void AssertNodes(AstNode expected, AstNode actual)
+	{
+		Assert.AreEqual(expected, actual);
+		var expectedPositions = expected.TraverseNodes()
+			.Select(n => n.LineCol)
+			.ToList();
+		var actualPositions = actual.TraverseNodes()
+			.Select(n => n.LineCol)
+			.ToList();
+		CollectionAssert.AreEqual(expectedPositions, actualPositions, "Different node positions.");
+	}
+
+	/// <summary>
 	/// Asserts that an exception message ends with the position of the problem in the input.
 	/// </summary>
 	public static void AssertPosition(Exception ex, int line, int column)

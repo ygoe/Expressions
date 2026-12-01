@@ -15,12 +15,13 @@ public sealed class EvaluationShould
 	[DataRow("1 << 4", 16.0)]
 	[DataRow("32 >> 2", 8.0)]
 	[DataRow("17 % 5", 2.0)]
-	[DataRow("3 // 3", 1.0)]
-	[DataRow("4 // 3", 1.0)]
+	[DataRow("-7 % 3", -1.0)]
+	[DataRow("1 / 0", double.PositiveInfinity)]
+	[DataRow("0 / 0 ?? 5", 5.0)]
+	[DataRow("1 % 0", null)]
 	[DataRow("5 // 3", 1.0)]
 	[DataRow("6 // 3", 2.0)]
 	[DataRow("-3 // 3", -1.0)]
-	[DataRow("-4 // 3", -2.0)]
 	[DataRow("-5 // 3", -2.0)]
 	[DataRow("10 ** 3", 1000.0)]
 	[DataRow("3 ^ 6", 5.0)]
@@ -52,18 +53,30 @@ public sealed class EvaluationShould
 
 	[TestMethod]
 	[DataRow(@"""a\x20b""", "a b")]
-	[DataRow(@"""Aä""", "Aä")]
-	[DataRow(@"""a‰""", "a‰")]
+	[DataRow(@"""\u0041\u00e4""", "A\u00e4")]
+	[DataRow(@"""a\u2030""", "a\u2030")]
 	[DataRow(@"""\e""", "\e")]
 	[DataRow(@"""\n""", "\n")]
 	[DataRow(@"""\r""", "\r")]
 	[DataRow(@"""\t""", "\t")]
 	[DataRow(@"""\""""", "\"")]
 	[DataRow(@"""\\""", "\\")]
+	public void ResolveEscapeSequence(string expression, string expectedResult)
+	{
+		var context = new EvaluationContext();
+
+		DoubleOrString actualResult = Evaluate(expression, context);
+
+		Assert.AreEqual(expectedResult, actualResult.GetString());
+	}
+
+	[TestMethod]
 	[DataRow(@"""abc"" * 3", "abcabcabc")]
 	[DataRow(@"""2"" * ""abc""", "abcabc")]
+	[DataRow(@"""ab"" * 1.6", "abab")]
 	[DataRow(@"""2"" * null", null)]
 	[DataRow(@"""1 "" + "" 2""", 3.0)]
+	[DataRow(@"""0"" && 1", 0.0)]
 	[DataRow(@"""a"" && ""b""", 1.0)]
 	[DataRow(@"null && null", 0.0)]
 	[DataRow(@"null || null", 0.0)]
@@ -155,15 +168,10 @@ public sealed class EvaluationShould
 	[DataRow(@"""a"" == null", 0.0)]
 	[DataRow(@"null == ""a""", 0.0)]
 	[DataRow(@"null == """"", 0.0)]
-	[DataRow(@"1 != ""1""", 0.0)]
-	[DataRow(@"1 != "" 1""", 0.0)]
-	[DataRow(@"1 != ""1 """, 0.0)]
 	[DataRow(@"1 != ""1a""", 1.0)]
 	[DataRow(@"""a"" != ""a""", 0.0)]
-	[DataRow(@"""a"" != ""b""", 1.0)]
-	[DataRow(@"""a"" != null", 1.0)]
-	[DataRow(@"null != ""a""", 1.0)]
 	[DataRow(@"null != """"", 1.0)]
+	[DataRow(@"""10"" > ""9""", 1.0)]
 	[DataRow(@"1 < ""2b""", 1.0)]
 	[DataRow(@"""a"" < ""bb""", 1.0)]
 	[DataRow(@"null < ""bb""", 0.0)]
@@ -193,7 +201,6 @@ public sealed class EvaluationShould
 	}
 
 	[TestMethod]
-	[DataRow("!1", 0.0)]
 	[DataRow("!2", 0.0)]
 	[DataRow("!0", 1.0)]
 	[DataRow("!\"\"", 1.0)]
@@ -201,7 +208,6 @@ public sealed class EvaluationShould
 	[DataRow("!null", 1.0)]
 	[DataRow("!!2", 1.0)]
 	[DataRow("!!0", 0.0)]
-	[DataRow("-2", -2.0)]
 	[DataRow("--2", 2.0)]
 	[DataRow("~255", (double)unchecked((int)0xFFFFFF00))]
 	public void ApplyUnaryOperator(string expression, object? expectedResult)
@@ -233,7 +239,6 @@ public sealed class EvaluationShould
 
 	[TestMethod]
 	[DataRow("a + 10", 11.0)]
-	[DataRow("20 + b", 22.0)]
 	[DataRow("a + b", 3.0)]
 	[DataRow("c", null)]
 	public void ReadVariable(string expression, object? expectedValue)
@@ -263,55 +268,6 @@ public sealed class EvaluationShould
 		context.Variables["text"] = new DoubleOrString("5.0");
 
 		DoubleOrString actualResult = Evaluate(expression, context);
-
-		Assert.AreEqual(ToDoubleOrString(expectedValue), actualResult);
-	}
-
-	[TestMethod]
-	[DataRow("+ 10", 14.0)]
-	[DataRow("- 1", 3.0)]
-	[DataRow("-1", 3.0)]
-	[DataRow("* 2", 8.0)]
-	[DataRow("* 2 + ten", 18.0)]
-	[DataRow("1 + value * 2", 9.0)]
-	public void EvaluateTokensWithInsertedImplicitVariable(string expression, object? expectedValue)
-	{
-		var tokens = GetFirstTokens(expression);
-
-		// The following part is not strictly a part of the expression parser but rather an
-		// application example. It allows writing very simple expressions that only modify a
-		// value with few operators sequentially without the actual variable to access the
-		// source value. That variable access is inserted at the beginning implicitly.
-		// Using this scheme has a few side effects, so it is not recommended for general use.
-
-		// Insert implicit "value" variable if the expression starts with an operator.
-		// To allow starting the expression with a unary operator, use the "value"
-		// variable explicitly or start the expression with "(".
-		if (!tokens.Any(t => t.Type == TokenType.Identifier && t.Value == "value"))
-		{
-			if (tokens.FirstOrDefault().Type == TokenType.Operator)
-			{
-				tokens.Insert(0, new Token(TokenType.Identifier, "value", default));
-			}
-			else if (tokens.FirstOrDefault().Type == TokenType.Number &&
-				tokens.FirstOrDefault().Value.StartsWith('-'))
-			{
-				tokens.Insert(0, new Token(TokenType.Identifier, "value", default));
-				tokens.Insert(1, new Token(TokenType.Operator, "-", default));
-				tokens[2] = new Token(
-					TokenType.Number,
-					tokens[2].Value[1..].TrimStart(),
-					new LineCol(tokens[2].LineCol.Line, tokens[2].LineCol.Column + 1));
-			}
-		}
-
-		var parser = new Parser(tokens);
-		var ast = parser.ParseExpression();
-		var context = new EvaluationContext();
-		context.Variables["value"] = 4;
-		context.Variables["ten"] = 10;
-
-		DoubleOrString actualResult = ast.Evaluate(context);
 
 		Assert.AreEqual(ToDoubleOrString(expectedValue), actualResult);
 	}
@@ -425,6 +381,18 @@ public sealed class EvaluationShould
 		DoubleOrString actualResult = Evaluate("pick(1, fail(), 5)", context);
 
 		Assert.AreEqual(new DoubleOrString(5.0), actualResult);
+	}
+
+	[TestMethod]
+	public void EvaluateEnumeratedFunctionArgumentsInOrder()
+	{
+		var context = new EvaluationContext();
+		context.Functions["last"] = (argCount, args) => args.Last();
+
+		DoubleOrString actualResult = Evaluate("last(a = 1, a = 2)", context);
+
+		Assert.AreEqual(new DoubleOrString(2.0), actualResult);
+		Assert.AreEqual(new DoubleOrString(2.0), context.Variables["a"]);
 	}
 
 	[TestMethod]

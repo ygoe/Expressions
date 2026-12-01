@@ -7,10 +7,7 @@ public sealed class LexerShould
 {
 	[TestMethod]
 	[DataRow("0")]
-	[DataRow("1")]
-	[DataRow("2")]
 	[DataRow("123")]
-	[DataRow("1.0")]
 	[DataRow("2.345")]
 	[DataRow("-2")]
 	[DataRow("-2.3")]
@@ -53,15 +50,11 @@ public sealed class LexerShould
 
 	[TestMethod]
 	[DataRow("a")]
-	[DataRow("b")]
-	[DataRow("xyz")]
-	[DataRow("ab1")]
-	[DataRow("ab12")]
 	[DataRow("ab1c2")]
 	[DataRow("ab_")]
 	[DataRow("_abc")]
 	[DataRow("_12a")]
-	[DataRow("_123")]
+	[DataRow("größe")]
 	public void TokenizeIdentifier(string input)
 	{
 		var lexer = new Lexer();
@@ -112,15 +105,10 @@ public sealed class LexerShould
 	}
 
 	[TestMethod]
-	[DataRow("$0")]
-	[DataRow("$1")]
 	[DataRow("$123")]
 	[DataRow("$2!")]
-	[DataRow("$345!")]
 	[DataRow("$12P1D")]
 	[DataRow("$12PT2H3M!")]
-	[DataRow("#0")]
-	[DataRow("#1")]
 	[DataRow("#567")]
 	public void TokenizeReference(string input)
 	{
@@ -198,51 +186,25 @@ public sealed class LexerShould
 	}
 
 	[TestMethod]
-	public void TokenizeCommaSeparatedNumbers()
+	[DataRow("2-1")]
+	[DataRow("a-1")]
+	[DataRow(@"""a""-1")]
+	[DataRow("$1-1")]
+	[DataRow("(0)-1")]
+	public void TokenizeMinusAfterValueAsOperator(string input)
 	{
-		var lexer = new Lexer();
+		var lexer = new Lexer(new LexerOptions
+		{
+			AllowReferences = true
+		});
 
-		var tokensList = lexer.Tokenize("1, 2, 3");
+		var tokensList = lexer.Tokenize(input);
 
-		AssertTokens(
-			[
-				new Token(TokenType.Number, "1", new LineCol(1, 1)),
-				new Token(TokenType.Comma, ",", new LineCol(1, 2)),
-				new Token(TokenType.Number, "2", new LineCol(1, 4)),
-				new Token(TokenType.Comma, ",", new LineCol(1, 5)),
-				new Token(TokenType.Number, "3", new LineCol(1, 7)),
-			],
-			tokensList);
-	}
-
-	[TestMethod]
-	public void TokenizeSpaceSeparatedStrings()
-	{
-		var lexer = new Lexer();
-
-		var tokensList = lexer.Tokenize(@"""1"" ""2""");
-
-		AssertTokens(
-			[
-				new Token(TokenType.String, @"""1""", new LineCol(1, 1)),
-				new Token(TokenType.String, @"""2""", new LineCol(1, 5)),
-			],
-			tokensList);
-	}
-
-	[TestMethod]
-	public void TokenizeSpaceSeparatedIdentifiers()
-	{
-		var lexer = new Lexer();
-
-		var tokensList = lexer.Tokenize("ab cde");
-
-		AssertTokens(
-			[
-				new Token(TokenType.Identifier, "ab", new LineCol(1, 1)),
-				new Token(TokenType.Identifier, "cde", new LineCol(1, 4)),
-			],
-			tokensList);
+		var tokens = tokensList.Single();
+		Assert.AreEqual(TokenType.Operator, tokens[^2].Type);
+		Assert.AreEqual("-", tokens[^2].Value);
+		Assert.AreEqual(TokenType.Number, tokens[^1].Type);
+		Assert.AreEqual("1", tokens[^1].Value);
 	}
 
 	[TestMethod]
@@ -295,6 +257,48 @@ public sealed class LexerShould
 				],
 			],
 			tokensList);
+	}
+
+	[TestMethod]
+	public void TokenizeNegativeNumberAtStartOfNextLine()
+	{
+		var lexer = new Lexer();
+
+		var tokensList = lexer.Tokenize("1\n-2");
+
+		AssertTokens(
+			[
+				[new Token(TokenType.Number, "1", new LineCol(1, 1))],
+				[new Token(TokenType.Number, "-2", new LineCol(2, 1))],
+			],
+			tokensList);
+	}
+
+	[TestMethod]
+	[DataRow("1\r\n2")]
+	[DataRow("\n1\n\n2\n")]
+	public void SkipEmptyLines(string input)
+	{
+		var lexer = new Lexer();
+
+		var tokensList = lexer.Tokenize(input);
+
+		Assert.HasCount(2, tokensList);
+		Assert.AreEqual("1", tokensList[0].Single().Value);
+		Assert.AreEqual("2", tokensList[1].Single().Value);
+	}
+
+	[TestMethod]
+	[DataRow("")]
+	[DataRow("  ")]
+	[DataRow("\n\r\n")]
+	public void ReturnNoExpressionForEmptyInput(string input)
+	{
+		var lexer = new Lexer();
+
+		var tokensList = lexer.Tokenize(input);
+
+		Assert.IsEmpty(tokensList);
 	}
 
 	[TestMethod]

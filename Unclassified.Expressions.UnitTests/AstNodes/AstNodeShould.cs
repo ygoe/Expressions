@@ -12,10 +12,15 @@ public sealed class AstNodeShould
 	public static IEnumerable<object[]> EqualNodeRows =>
 	[
 		[new AddOpNode(numNode, numNode, default), new AddOpNode(numNode, numNode, default)],
+		[
+			new AddOpNode(numNode, numNode, new LineCol(1, 3)),
+			new AddOpNode(numNode, numNode, new LineCol(4, 7))
+		],
 		[new AssignmentNode("a", numNode, default), new AssignmentNode("a", numNode, default)],
 		[new BitwiseNotOpNode(numNode, default), new BitwiseNotOpNode(numNode, default)],
 		[new FunctionCallNode("a", [numNode], default), new FunctionCallNode("a", [numNode], default)],
 		[new NumberNode(12, default), new NumberNode(12, default)],
+		[new NumberNode(12, new LineCol(1, 1)), new NumberNode(12, new LineCol(2, 5))],
 		[new ReferenceNode("a", default), new ReferenceNode("a", default)],
 		[new StringNode("a", default), new StringNode("a", default)],
 		[new VariableNode("a", default), new VariableNode("a", default)],
@@ -23,6 +28,7 @@ public sealed class AstNodeShould
 
 	public static IEnumerable<object[]> DifferentNodeRows =>
 	[
+		[new AddOpNode(numNode, numNode, default), new AddOpNode(strNode, numNode, default)],
 		[new AddOpNode(numNode, numNode, default), new AddOpNode(numNode, strNode, default)],
 		[new AddOpNode(numNode, numNode, default), new SubtractOpNode(numNode, numNode, default)],
 		[new AddOpNode(numNode, numNode, default), numNode],

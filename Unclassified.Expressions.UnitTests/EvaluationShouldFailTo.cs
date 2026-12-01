@@ -23,7 +23,7 @@ public sealed class EvaluationShouldFailTo
 	}
 
 	[TestMethod]
-	public void EvaluateInvalidEscapeSequenceAgain()
+	public void EvaluateInvalidEscapeSequenceOnEveryEvaluation()
 	{
 		var ast = Parse(@"""ab\c""");
 		var context = new EvaluationContext();
@@ -37,8 +37,18 @@ public sealed class EvaluationShouldFailTo
 	[TestMethod]
 	[DataRow(@"1 / ""a""", 1, 5)]
 	[DataRow(@"-""a""", 1, 2)]
+	[DataRow(@"~""a""", 1, 2)]
 	[DataRow(@"""abc"" + 12", 1, 1)]
 	[DataRow(@"1 + ""a""", 1, 5)]
+	[DataRow(@"""a"" - 1", 1, 1)]
+	[DataRow(@"1 % ""a""", 1, 5)]
+	[DataRow(@"""a"" // 1", 1, 1)]
+	[DataRow(@"1 ** ""a""", 1, 6)]
+	[DataRow(@"""a"" & 1", 1, 1)]
+	[DataRow(@"1 | ""a""", 1, 5)]
+	[DataRow(@"""a"" ^ 1", 1, 1)]
+	[DataRow(@"1 << ""a""", 1, 6)]
+	[DataRow(@"""a"" >> 1", 1, 1)]
 	public void UseNonNumericStringAsNumber(string input, int line, int column)
 	{
 		var context = new EvaluationContext();
@@ -112,6 +122,20 @@ public sealed class EvaluationShouldFailTo
 		Assert.IsInstanceOfType<InvalidOperationException>(ex.InnerException);
 		Assert.Contains("Function \"fail\" failed with \"Evaluated.\"", ex.Message);
 		AssertPosition(ex, 1, 5);
+	}
+
+	[TestMethod]
+	public void CallFunctionWithInvalidArgument()
+	{
+		var context = new EvaluationContext();
+		context.Functions["f"] = (argCount, args) => args.First();
+
+		var ex = Assert.ThrowsExactly<ExpressionEvaluationException>(
+			() => Evaluate(@"f(1 / ""a"")", context));
+
+		Assert.IsInstanceOfType<FormatException>(ex.InnerException);
+		Assert.Contains("Function \"f\" failed", ex.Message);
+		AssertPosition(ex, 1, 1);
 	}
 
 	[TestMethod]

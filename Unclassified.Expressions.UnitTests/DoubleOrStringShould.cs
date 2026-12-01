@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Unclassified.Expressions.UnitTests;
 
 [TestClass]
@@ -15,6 +17,19 @@ public sealed class DoubleOrStringShould
 		[DoubleOrString.Null, DoubleOrString.Null, 0],
 		[DoubleOrString.Null, new DoubleOrString(""), null],
 		[new DoubleOrString(5), DoubleOrString.Null, null],
+	];
+
+	public static IEnumerable<object[]> EqualityRows =>
+	[
+		[new DoubleOrString(3), DoubleOrString.Convert("3"), true],
+		[new DoubleOrString(3), new DoubleOrString(4), false],
+		[new DoubleOrString("abc"), new DoubleOrString("abc"), true],
+		[new DoubleOrString("abc"), new DoubleOrString("xy"), false],
+		[new DoubleOrString("abc"), new DoubleOrString(4), false],
+		[new DoubleOrString("5"), DoubleOrString.Convert("5"), false],
+		[DoubleOrString.Convert("5"), new DoubleOrString("5"), false],
+		[DoubleOrString.Null, DoubleOrString.Null, true],
+		[DoubleOrString.Null, new DoubleOrString(""), false],
 	];
 
 	[TestMethod]
@@ -41,7 +56,27 @@ public sealed class DoubleOrStringShould
 	}
 
 	[TestMethod]
-	[DataRow("")]
+	[DataRow(12, 12.0)]
+	[DataRow(-3L, -3.0)]
+	public void ConvertInteger(object value, double number)
+	{
+		var dos = DoubleOrString.Convert(value);
+
+		Assert.IsTrue(dos.IsNumber);
+		Assert.AreEqual(number, dos.Number);
+	}
+
+	[TestMethod]
+	public void ConvertJsonNumber()
+	{
+		var dos = DoubleOrString.Convert(JsonValue.Create(12.5));
+
+		Assert.IsTrue(dos.IsNumber);
+		Assert.AreEqual(12.5, dos.Number);
+		Assert.IsNull(dos.String);
+	}
+
+	[TestMethod]
 	[DataRow("abc")]
 	[DataRow("12ab")]
 	[DataRow("0x123")]
@@ -76,20 +111,7 @@ public sealed class DoubleOrStringShould
 	}
 
 	[TestMethod]
-	public void ConstructWithDouble()
-	{
-		var dos = new DoubleOrString(12.5);
-
-		Assert.IsTrue(dos.IsNumber);
-		Assert.AreEqual(12.5, dos.Number);
-		Assert.IsNull(dos.String);
-	}
-
-	[TestMethod]
-	[DataRow("")]
 	[DataRow("abc")]
-	[DataRow("12ab")]
-	[DataRow("0x123")]
 	[DataRow("12")]
 	[DataRow("12.5")]
 	[DataRow(null)]
@@ -172,6 +194,8 @@ public sealed class DoubleOrStringShould
 	[DataRow(12.0, 12)]
 	[DataRow("12.7", 13)]
 	[DataRow(-12.7, -13)]
+	[DataRow(2.5, 2)]
+	[DataRow(3.5, 4)]
 	[DataRow(4294967296.0, int.MaxValue)]
 	[DataRow(-4294967296.0, int.MinValue)]
 	public void GetRoundedInteger(object? value, int number)
@@ -186,7 +210,8 @@ public sealed class DoubleOrStringShould
 	[DataRow("12", "12")]
 	[DataRow(" 12 ", " 12 ")]
 	[DataRow("abc", "abc")]
-	public void GetString(object? value, string str)
+	[DataRow(null, null)]
+	public void GetString(object? value, string? str)
 	{
 		var dos = DoubleOrString.Convert(value);
 
@@ -194,16 +219,9 @@ public sealed class DoubleOrStringShould
 	}
 
 	[TestMethod]
-	[DataRow(3, 3, true)]
-	[DataRow(3, 4, false)]
-	[DataRow("abc", "abc", true)]
-	[DataRow("abc", "xy", false)]
-	[DataRow("abc", 4, false)]
-	public void BeEqual(object? a, object? b, bool equals)
+	[DynamicData(nameof(EqualityRows))]
+	public void BeEqual(DoubleOrString da, DoubleOrString db, bool equals)
 	{
-		var da = DoubleOrString.Convert(a);
-		var db = DoubleOrString.Convert(b);
-
 		Assert.AreEqual(equals, da.Equals(db));
 		Assert.AreEqual(equals, da.Equals((object?)db));
 		Assert.IsFalse(da.Equals(this));

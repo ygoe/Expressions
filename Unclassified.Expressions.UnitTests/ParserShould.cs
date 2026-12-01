@@ -13,7 +13,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new AddOpNode(
 				new NumberNode(1, new LineCol(1, 1)),
 				new NumberNode(23, new LineCol(1, 5)),
@@ -28,7 +28,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new BooleanNotOpNode(
 				new NumberNode(1, new LineCol(1, 2)),
 				new LineCol(1, 1)),
@@ -42,7 +42,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new MultiplyOpNode(
 				new AddOpNode(
 					new NumberNode(1, new LineCol(1, 2)),
@@ -60,7 +60,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new AssignmentNode(
 				"xy",
 				new MultiplyOpNode(
@@ -81,7 +81,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new AddOpNode(
 				new NumberNode(1, new LineCol(1, 1)),
 				new VariableNode("abc", new LineCol(1, 5)),
@@ -96,7 +96,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new AddOpNode(
 				new NumberNode(1, new LineCol(1, 1)),
 				new FunctionCallNode("abc", [], new LineCol(1, 5)),
@@ -111,7 +111,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new AddOpNode(
 				new NumberNode(1, new LineCol(1, 1)),
 				new FunctionCallNode(
@@ -129,7 +129,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new AddOpNode(
 				new NumberNode(1, new LineCol(1, 1)),
 				new FunctionCallNode(
@@ -155,7 +155,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new FunctionCallNode(
 				"abc",
 				[
@@ -174,7 +174,7 @@ public sealed class ParserShould
 
 		var ast = parser.ParseExpression();
 
-		Assert.AreEqual(
+		AssertNodes(
 			new FunctionCallNode(
 				"abc",
 				[
@@ -192,5 +192,61 @@ public sealed class ParserShould
 				],
 				new LineCol(1, 1)),
 			ast);
+	}
+
+	[TestMethod]
+	public void ParseTokenInsertedByApplication()
+	{
+		var tokens = GetFirstTokens("+ 10");
+		tokens.Insert(0, new Token(TokenType.Identifier, "value", default));
+		var parser = new Parser(tokens);
+
+		var ast = parser.ParseExpression();
+
+		AssertNodes(
+			new AddOpNode(
+				new VariableNode("value", default),
+				new NumberNode(10, new LineCol(1, 3)),
+				new LineCol(1, 1)),
+			ast);
+	}
+
+	// Each row compares two neighbouring precedence levels, so that a change of one level fails a
+	// row. The parentheses in the expected input do not create a node of their own.
+	[TestMethod]
+	[DataRow("2 * 3 ** 2", "2 * (3 ** 2)")]
+	[DataRow("1 + 2 * 3", "1 + (2 * 3)")]
+	[DataRow("a .. 1 - 2", "a .. (1 - 2)")]
+	[DataRow("1 << a .. b", "1 << (a .. b)")]
+	[DataRow("a < 1 >> 2", "a < (1 >> 2)")]
+	[DataRow("a == b <= c", "a == (b <= c)")]
+	[DataRow("a & b != c", "a & (b != c)")]
+	[DataRow("a ^ b & c", "a ^ (b & c)")]
+	[DataRow("a | b ^ c", "a | (b ^ c)")]
+	[DataRow("a && b | c", "a && (b | c)")]
+	[DataRow("a ^^ b && c", "a ^^ (b && c)")]
+	[DataRow("a || b ^^ c", "a || (b ^^ c)")]
+	[DataRow("a ?? b || c", "a ?? (b || c)")]
+	public void ParseOperatorsByPrecedence(string input, string parenthesizedInput)
+	{
+		var expected = Parse(parenthesizedInput);
+
+		var ast = Parse(input);
+
+		Assert.AreEqual(expected, ast);
+	}
+
+	[TestMethod]
+	[DataRow("10 - 4 - 3", "(10 - 4) - 3")]
+	[DataRow("8 / 4 % 3", "(8 / 4) % 3")]
+	[DataRow("a .. b .. c", "(a .. b) .. c")]
+	[DataRow("a == b != c", "(a == b) != c")]
+	public void ParseSamePrecedenceFromLeftToRight(string input, string parenthesizedInput)
+	{
+		var expected = Parse(parenthesizedInput);
+
+		var ast = Parse(input);
+
+		Assert.AreEqual(expected, ast);
 	}
 }
