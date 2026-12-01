@@ -82,6 +82,24 @@ public sealed class ParserShouldFailTo
 	}
 
 	[TestMethod]
+	[DataRow("-2 ** 2", 1, 4)]
+	[DataRow("- x ** 2", 1, 5)]
+	[DataRow("!x ** 2", 1, 4)]
+	[DataRow("~x ** 2", 1, 4)]
+	[DataRow("--x ** 2", 1, 5)]
+	[DataRow("a * -b ** 2", 1, 8)]
+	[DataRow("2 ** -1 ** 2", 1, 9)]
+	public void ParseUnaryOperationAsBaseOfPower(string input, int line, int column)
+	{
+		var parser = new Parser(GetFirstTokens(input));
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => parser.ParseExpression());
+
+		Assert.Contains("requires parentheses around a unary operation", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
 	[DataRow("1 = 2", 1, 3)]
 	[DataRow("a + b = 1", 1, 7)]
 	[DataRow("f() = 1", 1, 5)]

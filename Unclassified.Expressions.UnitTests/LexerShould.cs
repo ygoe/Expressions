@@ -9,8 +9,6 @@ public sealed class LexerShould
 	[DataRow("0")]
 	[DataRow("123")]
 	[DataRow("2.345")]
-	[DataRow("-2")]
-	[DataRow("-2.3")]
 	public void TokenizeNumber(string input)
 	{
 		var lexer = new Lexer();
@@ -186,12 +184,14 @@ public sealed class LexerShould
 	}
 
 	[TestMethod]
+	[DataRow("-1")]
+	[DataRow("2*-1")]
 	[DataRow("2-1")]
 	[DataRow("a-1")]
 	[DataRow(@"""a""-1")]
 	[DataRow("$1-1")]
 	[DataRow("(0)-1")]
-	public void TokenizeMinusAfterValueAsOperator(string input)
+	public void TokenizeMinusBeforeNumberAsOperator(string input)
 	{
 		var lexer = new Lexer(new LexerOptions
 		{
@@ -260,16 +260,18 @@ public sealed class LexerShould
 	}
 
 	[TestMethod]
-	public void TokenizeNegativeNumberAtStartOfNextLine()
+	[DataRow("-2", 2)]
+	[DataRow("- 2", 3)]
+	public void KeepSpaceAfterMinusInNumberPosition(string input, int numberColumn)
 	{
 		var lexer = new Lexer();
 
-		var tokensList = lexer.Tokenize("1\n-2");
+		var tokensList = lexer.Tokenize(input);
 
 		AssertTokens(
 			[
-				[new Token(TokenType.Number, "1", new LineCol(1, 1))],
-				[new Token(TokenType.Number, "-2", new LineCol(2, 1))],
+				new Token(TokenType.Operator, "-", new LineCol(1, 1)),
+				new Token(TokenType.Number, "2", new LineCol(1, numberColumn)),
 			],
 			tokensList);
 	}

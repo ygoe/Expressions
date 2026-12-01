@@ -36,6 +36,20 @@ public sealed class ParserShould
 	}
 
 	[TestMethod]
+	public void ParseNegativeNumberAsNegation()
+	{
+		var parser = new Parser(GetFirstTokens("-2"));
+
+		var ast = parser.ParseExpression();
+
+		AssertNodes(
+			new NegateOpNode(
+				new NumberNode(2, new LineCol(1, 2)),
+				new LineCol(1, 1)),
+			ast);
+	}
+
+	[TestMethod]
 	public void ParseParentheses()
 	{
 		var parser = new Parser(GetFirstTokens("(1 + 2) * 3"));
@@ -214,6 +228,7 @@ public sealed class ParserShould
 	// Each row compares two neighbouring precedence levels, so that a change of one level fails a
 	// row. The parentheses in the expected input do not create a node of their own.
 	[TestMethod]
+	[DataRow("-a * b", "(-a) * b")]
 	[DataRow("2 * 3 ** 2", "2 * (3 ** 2)")]
 	[DataRow("1 + 2 * 3", "1 + (2 * 3)")]
 	[DataRow("a .. 1 - 2", "a .. (1 - 2)")]
@@ -242,6 +257,30 @@ public sealed class ParserShould
 	[DataRow("a .. b .. c", "(a .. b) .. c")]
 	[DataRow("a == b != c", "(a == b) != c")]
 	public void ParseSamePrecedenceFromLeftToRight(string input, string parenthesizedInput)
+	{
+		var expected = Parse(parenthesizedInput);
+
+		var ast = Parse(input);
+
+		Assert.AreEqual(expected, ast);
+	}
+
+	[TestMethod]
+	[DataRow("2 ** 3 ** 2", "2 ** (3 ** 2)")]
+	[DataRow("a ** b ** c * d", "(a ** (b ** c)) * d")]
+	public void ParsePowerFromRightToLeft(string input, string parenthesizedInput)
+	{
+		var expected = Parse(parenthesizedInput);
+
+		var ast = Parse(input);
+
+		Assert.AreEqual(expected, ast);
+	}
+
+	[TestMethod]
+	[DataRow("2 ** -1", "2 ** (-1)")]
+	[DataRow("2 ** !a", "2 ** (!a)")]
+	public void ParseUnaryOperationAsExponent(string input, string parenthesizedInput)
 	{
 		var expected = Parse(parenthesizedInput);
 

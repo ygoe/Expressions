@@ -83,7 +83,7 @@ foreach (var tokens in tokenLists)
 
 The resulting data type of any expression can be either a number or a string, depending on its input values. Both are represented by the `DoubleOrString` struct, which can also hold the null value.
 
-Numbers are represented as double-precision floating point numbers like the number type in JavaScript. They can losslessly store integer numbers of up to 2<sup>53</sup> - 1. Decimal numbers are precise to at least 15 digits. Numbers must be written in decimal form; exponential notation is currently not supported. Bitwise operators work on 32-bit signed integers like in JavaScript: the fraction of a number is cut off, a number outside the 32-bit range keeps only its low 32 bits, and infinity counts as 0. Shift operators only use the low 5 bits of the shift count.
+Numbers are represented as double-precision floating point numbers like the number type in JavaScript. They can losslessly store integer numbers of up to 2<sup>53</sup> - 1. Decimal numbers are precise to at least 15 digits. Numbers must be written in decimal form; exponential notation is currently not supported. A number is written without a sign; a `-` before it is the negation operator, also without a space. Bitwise operators work on 32-bit signed integers like in JavaScript: the fraction of a number is cut off, a number outside the 32-bit range keeps only its low 32 bits, and infinity counts as 0. Shift operators only use the low 5 bits of the shift count.
 
 Strings are enclosed in double quotes. The backslash starts an escape sequence.
 
@@ -110,7 +110,7 @@ Operators largely follow the [C# language specification](https://learn.microsoft
 
 | Precedence | Operator | Description |
 |------------|----------|-------------|
-| 1          | `**`     | Raise to power (not in C#, from Python)
+| 1          | `**`     | Raise to power (not in C#, from JavaScript)
 | 2          | `*`      | Arithmetic multiplication or string repetition (string repetition not in C#)
 | 2          | `/`      | Arithmetic floating point division
 | 2          | `//`     | Arithmetic integer floor division (not in C#, from Python)
@@ -134,6 +134,8 @@ Operators largely follow the [C# language specification](https://learn.microsoft
 | 13         | `\|\|`   | Conditional logic OR (boolean evaluation)
 | 14         | `??`     | Coalescing
 
+Binary operators of the same precedence group from left to right, so `10 - 4 - 3` is `(10 - 4) - 3`. The `**` operator groups from right to left, like in JavaScript, so `2 ** 3 ** 2` is `2 ** (3 ** 2)`. Assignments also group from right to left, so `a = b = 5` assigns 5 to both variables.
+
 The operators `&&`, `||` and `??` evaluate their right operand only if the left operand does not already decide the result, like in C#: `&&` skips it if the left operand is false, `||` skips it if the left operand is true, and `??` skips it if the left operand is not null. An error in a skipped operand, such as a failing function call, does not fail the evaluation. All other binary operators evaluate both operands.
 
 The `+` operator only adds numbers, so `"1" + "2"` is 3, and a string that is no number is an error, as for `-`. The `..` operator always concatenates and results in a string: a numeric string keeps its original text, a number without text is written in the invariant culture, and null counts as an empty string. So `"1" .. "2"` is "12". Since `..` binds weaker than `+` and `-`, `"Total: " .. a + b` adds before it concatenates.
@@ -147,6 +149,8 @@ The `*` operator repeats a string if one operand is a string and the other one i
 | `!`      | Boolean negation
 | `-`      | Arithmetic negation
 | `~`      | Bitwise complement
+
+Unary operators bind stronger than all binary operators, so `-a * b` is `(-a) * b`. Like in JavaScript, a unary operation directly before `**` is a syntax error, because it is unclear whether `-2 ** 2` means `(-2) ** 2` or `-(2 ** 2)`. Write the parentheses that you mean. A unary operation in the exponent is allowed, as in `2 ** -1`.
 
 ## Variables
 

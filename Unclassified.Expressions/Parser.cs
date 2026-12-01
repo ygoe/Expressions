@@ -71,13 +71,24 @@ public class Parser
 
 	private AstNode ParseBinaryExpression(int precedence)
 	{
+		bool isLeftUnary = Match(TokenType.Operator) && IsUnaryOperator(Current);
 		AstNode left = ParseUnaryExpression();
 		while (Match(TokenType.Operator) &&
 			GetBinaryPrecedence(Current) is int opPrecedence &&
 			opPrecedence <= precedence)
 		{
 			var op = Consume(TokenType.Operator);
-			var right = ParseBinaryExpression(opPrecedence - 1);
+			if (isLeftUnary && op.Value == "**")
+			{
+				throw new FormatException(
+					$"The ** operator requires parentheses around a unary operation on its left " +
+					$"in line {op.LineCol.Line}, column {op.LineCol.Column}.");
+			}
+			isLeftUnary = false;
+			// Right-associative operators parse an operator of the same precedence into the right
+			// operand, all others leave it to this loop.
+			int rightPrecedence = IsRightAssociative(op) ? opPrecedence : opPrecedence - 1;
+			var right = ParseBinaryExpression(rightPrecedence);
 			left = op.Value switch
 			{
 				"+" => new AddOpNode(left, right, op.LineCol),
@@ -191,6 +202,11 @@ public class Parser
 			$"in line {token.LineCol.Line}, column {token.LineCol.Column}.";
 	}
 
+	/// <summary>
+	/// Determines whether a binary operator groups from right to left, like in JavaScript.
+	/// </summary>
+	private static bool IsRightAssociative(Token token) => token.Value == "**";
+
 	private static bool IsUnaryOperator(Token token) => token.Value switch
 	{
 		"!" or "-" or "~" => true,
@@ -202,7 +218,9 @@ public class Parser
 	/// Returns the precedence of a binary operator, or null if the token is no binary operator.
 	/// </summary>
 	/// <remarks>
-	/// A lower value binds stronger. The values must match the operator table in README.md.
+	/// A lower value binds stronger. The values must match the operator table in README.md. Unary
+	/// operators bind stronger than all binary operators, so <see cref="ParseBinaryExpression"/>
+	/// rejects a unary operation as the left operand of <c>**</c> instead of guessing its meaning.
 	/// </remarks>
 	private static int? GetBinaryPrecedence(Token token) => token.Value switch
 	{

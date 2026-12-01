@@ -31,7 +31,9 @@ public partial class Lexer
 
 	// Hint: \G matches at the start with the startat parameter > 0 whereas ^ only works for startat == 0
 
-	[GeneratedRegex(@"\G-?[0-9]+(?:\.[0-9]+)?")]
+	// A "-" before a number is always an operator, which the parser reads as negation or
+	// subtraction. The token positions still show whether a space followed the "-".
+	[GeneratedRegex(@"\G[0-9]+(?:\.[0-9]+)?")]
 	private static partial Regex NumberRegex();
 
 	[GeneratedRegex(@"\G""(?:\\x[0-9A-Fa-f]{2}|\\u[0-9A-Fa-f]{4}|\\.|[^""\\\n])*""")]
@@ -69,67 +71,49 @@ public partial class Lexer
 		int parenDepth = 0;
 		int line = 1;
 		int column = 1;
-		TokenType prevToken = TokenType.None;
 
 		for (int pos = 0; pos < input.Length;)
 		{
-			// Numbers are not allowed directly after other tokens that can be evaluated to a value
-			// to resolve the disambiguity between the "-" binary operator and negative numbers
-			// when there is no space between "-" and the number digits.
-			bool allowNumber =
-				prevToken != TokenType.Identifier &&
-				prevToken != TokenType.Number &&
-				prevToken != TokenType.ParenthesisClose &&
-				prevToken != TokenType.Reference &&
-				prevToken != TokenType.String;
-
 			Match match;
-			if (allowNumber && (match = NumberRegex().Match(input, pos)).Success)
+			if ((match = NumberRegex().Match(input, pos)).Success)
 			{
 				tokens.Add(new Token(TokenType.Number, input.Substring(pos, match.Length), new LineCol(line, column)));
-				prevToken = TokenType.Number;
 				pos += match.Length;
 				column += match.Length;
 			}
 			else if ((match = StringRegex().Match(input, pos)).Success)
 			{
 				tokens.Add(new Token(TokenType.String, input.Substring(pos, match.Length), new LineCol(line, column)));
-				prevToken = TokenType.String;
 				pos += match.Length;
 				column += match.Length;
 			}
 			else if ((match = IdentifierRegex().Match(input, pos)).Success)
 			{
 				tokens.Add(new Token(TokenType.Identifier, input.Substring(pos, match.Length), new LineCol(line, column)));
-				prevToken = TokenType.Identifier;
 				pos += match.Length;
 				column += match.Length;
 			}
 			else if (Options.AllowReferences && (match = ReferenceRegex().Match(input, pos)).Success)
 			{
 				tokens.Add(new Token(TokenType.Reference, input.Substring(pos, match.Length), new LineCol(line, column)));
-				prevToken = TokenType.Reference;
 				pos += match.Length;
 				column += match.Length;
 			}
 			else if ((match = OperatorRegex().Match(input, pos)).Success)
 			{
 				tokens.Add(new Token(TokenType.Operator, input.Substring(pos, match.Length), new LineCol(line, column)));
-				prevToken = TokenType.Operator;
 				pos += match.Length;
 				column += match.Length;
 			}
 			else if (input[pos] == '=')
 			{
 				tokens.Add(new Token(TokenType.Assignment, input.Substring(pos, 1), new LineCol(line, column)));
-				prevToken = TokenType.Assignment;
 				pos++;
 				column++;
 			}
 			else if (input[pos] == '(')
 			{
 				tokens.Add(new Token(TokenType.ParenthesisOpen, input.Substring(pos, 1), new LineCol(line, column)));
-				prevToken = TokenType.ParenthesisOpen;
 				parenDepth++;
 				pos++;
 				column++;
@@ -139,7 +123,6 @@ public partial class Lexer
 				tokens.Add(new Token(TokenType.ParenthesisClose, input.Substring(pos, 1), new LineCol(line, column)));
 				if (parenDepth <= 0)
 					throw new FormatException($"Unexpected closing parenthesis in line {line}, column {column}.");
-				prevToken = TokenType.ParenthesisClose;
 				parenDepth--;
 				pos++;
 				column++;
@@ -147,7 +130,6 @@ public partial class Lexer
 			else if (input[pos] == ',')
 			{
 				tokens.Add(new Token(TokenType.Comma, input.Substring(pos, 1), new LineCol(line, column)));
-				prevToken = TokenType.Comma;
 				pos++;
 				column++;
 			}
@@ -159,7 +141,6 @@ public partial class Lexer
 					{
 						expressions.Add(tokens);
 						tokens = [];
-						prevToken = TokenType.None;
 					}
 				}
 				pos++;
