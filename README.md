@@ -102,7 +102,7 @@ Strings are enclosed in double quotes. The backslash starts an escape sequence.
 
 A string that contains a number, with a point or a comma as decimal separator, is a numeric string. It counts as a number where only a number makes sense and keeps its original text where a string is used. Comparisons treat two values as numbers if both are numbers or numeric strings, and otherwise compare them as text.
 
-Boolean results are the numbers 1 (true) and 0 (false). A value counts as true if it is a number other than 0 or a non-empty string.
+Boolean results are the numbers 1 (true) and 0 (false). A value counts as true if it is a number other than 0 or a non-empty string. `DoubleOrString.Convert` turns a .NET `bool`, also in a JSON node, into the number 1 or 0 as well.
 
 ## Binary operators and precedence
 

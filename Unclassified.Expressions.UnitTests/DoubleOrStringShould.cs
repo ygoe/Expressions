@@ -67,6 +67,26 @@ public sealed class DoubleOrStringShould
 	}
 
 	[TestMethod]
+	[DataRow(true, 1.0)]
+	[DataRow(false, 0.0)]
+	public void ConvertBooleanToNumber(bool value, double number)
+	{
+		var dos = DoubleOrString.Convert(value);
+
+		Assert.AreEqual(new DoubleOrString(number), dos);
+	}
+
+	[TestMethod]
+	[DataRow("true", 1.0)]
+	[DataRow("false", 0.0)]
+	public void ConvertJsonBooleanToNumber(string json, double number)
+	{
+		var dos = DoubleOrString.Convert(JsonNode.Parse(json));
+
+		Assert.AreEqual(new DoubleOrString(number), dos);
+	}
+
+	[TestMethod]
 	public void ConvertJsonNumber()
 	{
 		var dos = DoubleOrString.Convert(JsonValue.Create(12.5));
@@ -216,6 +236,21 @@ public sealed class DoubleOrStringShould
 		var dos = DoubleOrString.Convert(value);
 
 		Assert.AreEqual(str, dos.GetString());
+	}
+
+	[TestMethod]
+	[DataRow(12.5, "12.5")]
+	[DataRow(" 12 ", " 12 ")]
+	[DataRow("abc", "abc")]
+	[DataRow("", "")]
+	[DataRow(null, "")]
+	public void FormatAsString(object? value, string expected)
+	{
+		var dos = DoubleOrString.Convert(value);
+
+		string str = dos.ToString();
+
+		Assert.AreEqual(expected, str);
 	}
 
 	[TestMethod]

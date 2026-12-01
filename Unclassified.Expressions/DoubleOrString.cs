@@ -18,6 +18,11 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	/// </summary>
 	/// <param name="value">The value to convert.</param>
 	/// <returns>A <see cref="DoubleOrString"/> instance.</returns>
+	/// <remarks>
+	/// A boolean value, also in a <see cref="JsonNode"/>, becomes the number 1 or 0, like the
+	/// results of the boolean operators. Its text would be a non-empty string, which counts as
+	/// true even for false.
+	/// </remarks>
 	public static DoubleOrString Convert(object? value)
 	{
 		if (value == null)
@@ -28,9 +33,21 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 		{
 			return new DoubleOrString(d);
 		}
-		if (value is JsonNode node && node.GetValueKind() == System.Text.Json.JsonValueKind.Number)
+		if (value is bool b)
 		{
-			return new DoubleOrString((double)node);
+			return new DoubleOrString(b ? 1 : 0);
+		}
+		if (value is JsonNode node)
+		{
+			switch (node.GetValueKind())
+			{
+				case System.Text.Json.JsonValueKind.Number:
+					return new DoubleOrString((double)node);
+				case System.Text.Json.JsonValueKind.True:
+					return new DoubleOrString(1);
+				case System.Text.Json.JsonValueKind.False:
+					return new DoubleOrString(0);
+			}
 		}
 		string? str = System.Convert.ToString(value, CultureInfo.InvariantCulture);
 		if (TryParseNumber(str, out d))
@@ -277,10 +294,14 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 		return System.Convert.ToString(Number, CultureInfo.InvariantCulture);
 	}
 
-	/// <inheritdoc/>
-	public override string? ToString()
+	/// <summary>
+	/// Returns the string value like <see cref="GetString"/>, or an empty string for the null
+	/// value, like <see cref="Nullable{T}.ToString"/>.
+	/// </summary>
+	/// <returns>The string value, or an empty string for the null value.</returns>
+	public override string ToString()
 	{
-		return String ?? Number.ToString(CultureInfo.InvariantCulture);
+		return GetString() ?? "";
 	}
 
 	/// <inheritdoc/>
