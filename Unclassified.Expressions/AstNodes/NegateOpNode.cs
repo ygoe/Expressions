@@ -19,6 +19,8 @@ public class NegateOpNode : UnaryOpNode
 	public override DoubleOrString Evaluate(EvaluationContext context)
 	{
 		DoubleOrString operandValue = Operand.Evaluate(context);
+		if (operandValue.IsNull)
+			return DoubleOrString.Null;
 		double d = operandValue.GetNumber(Operand.LineCol);
 		return -d;
 	}

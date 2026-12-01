@@ -31,6 +31,24 @@ public abstract class BinaryOpNode : AstNode
 	/// <inheritdoc/>
 	protected override IEnumerable<AstNode> EnumerateChildren() => [Left, Right];
 
+	/// <summary>
+	/// Returns the number of the right operand value for a division and throws an exception if it
+	/// is 0.
+	/// </summary>
+	/// <param name="rightValue">The value of the <see cref="Right"/> operand.</param>
+	/// <returns>The divisor, other than 0.</returns>
+	/// <exception cref="FormatException">When the value is not a number or is 0.</exception>
+	protected double GetDivisor(DoubleOrString rightValue)
+	{
+		double divisor = rightValue.GetNumber(Right.LineCol);
+		if (divisor == 0)
+		{
+			throw new FormatException(
+				$"Division by zero in line {Right.LineCol.Line}, column {Right.LineCol.Column}.");
+		}
+		return divisor;
+	}
+
 	/// <inheritdoc/>
 	public override bool Equals(object? obj) =>
 		obj is BinaryOpNode binaryOpNode &&

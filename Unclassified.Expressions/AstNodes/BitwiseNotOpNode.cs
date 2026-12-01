@@ -19,6 +19,8 @@ public class BitwiseNotOpNode : UnaryOpNode
 	public override DoubleOrString Evaluate(EvaluationContext context)
 	{
 		DoubleOrString operandValue = Operand.Evaluate(context);
+		if (operandValue.IsNull)
+			return DoubleOrString.Null;
 		int i = operandValue.GetInteger(Operand.LineCol);
 		return ~i;
 	}

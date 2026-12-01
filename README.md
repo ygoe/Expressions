@@ -114,7 +114,7 @@ Operators largely follow the [C# language specification](https://learn.microsoft
 | 2          | `*`      | Arithmetic multiplication or string repetition (string repetition not in C#)
 | 2          | `/`      | Arithmetic floating point division
 | 2          | `//`     | Arithmetic integer floor division (not in C#, from Python)
-| 2          | `%`      | Division remainder
+| 2          | `%`      | Division remainder of `//` (different in C#, from Python)
 | 3          | `+`      | Arithmetic addition
 | 3          | `-`      | Arithmetic subtraction
 | 4          | `..`     | String concatenation (not in C#, from Lua)
@@ -139,6 +139,10 @@ Binary operators of the same precedence group from left to right, so `10 - 4 - 3
 The operators `&&`, `||` and `??` evaluate their right operand only if the left operand does not already decide the result, like in C#: `&&` skips it if the left operand is false, `||` skips it if the left operand is true, and `??` skips it if the left operand is not null. An error in a skipped operand, such as a failing function call, does not fail the evaluation. All other binary operators evaluate both operands.
 
 The `+` operator only adds numbers, so `"1" + "2"` is 3, and a string that is no number is an error, as for `-`. The `..` operator always concatenates and results in a string: a numeric string keeps its original text, a number without text is written in the invariant culture, and null counts as an empty string. So `"1" .. "2"` is "12". Since `..` binds weaker than `+` and `-`, `"Total: " .. a + b` adds before it concatenates.
+
+The `//` operator rounds the quotient down, towards negative infinity, and `%` is the remainder that belongs to it, like in Python: `a == (a // b) * b + a % b`, and the remainder has the sign of the divisor. So `-7 // 3` is -3 and `-7 % 3` is 2, where C# and JavaScript give -1 for the remainder. Division by zero is an error for `/`, `//` and `%`.
+
+The arithmetic and bitwise operators result in null if an operand is null, like the lifted operators of nullable numbers in C# or like SQL: an unknown value stays unknown. This includes the unary `-` and `~`, and is checked before a division by zero. So `n + 1` is null for an undefined variable `n`; write `(n ?? 0) + 1` to start counting at 0. An empty string is no null value and still an error. Comparisons and the boolean operators keep treating null as a value of its own: `null == null` is true, null is not equal to any other value, `null >= null` is true like `null == null`, and null counts as false in `&&`, `||`, `^^` and `!`.
 
 The `*` operator repeats a string if one operand is a string and the other one is a number. The count is rounded to an integer, and a count of zero or less results in an empty string, like in Python. A result longer than 1 048 576 characters (`MultiplyOpNode.MaxRepeatLength`) is an error.
 

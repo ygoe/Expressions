@@ -32,6 +32,8 @@ public class MultiplyOpNode : BinaryOpNode
 	{
 		DoubleOrString leftValue = Left.Evaluate(context);
 		DoubleOrString rightValue = Right.Evaluate(context);
+		if (leftValue.IsNull || rightValue.IsNull)
+			return DoubleOrString.Null;
 		if (leftValue.IsNumber)
 		{
 			if (rightValue.IsNumber)

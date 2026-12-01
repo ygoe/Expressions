@@ -3,6 +3,10 @@ namespace Unclassified.Expressions.AstNodes;
 /// <summary>
 /// Represents an arithmetic remainder operator node in an abstract syntax tree (AST).
 /// </summary>
+/// <remarks>
+/// The remainder belongs to the floor division of <see cref="FloorDivideOpNode"/> and has the
+/// sign of the divisor, like in Python, not of the dividend like in C#.
+/// </remarks>
 public class ModuloOpNode : BinaryOpNode
 {
 	/// <summary>
@@ -21,6 +25,9 @@ public class ModuloOpNode : BinaryOpNode
 	{
 		DoubleOrString leftValue = Left.Evaluate(context);
 		DoubleOrString rightValue = Right.Evaluate(context);
-		return leftValue.GetNumber(Left.LineCol) % rightValue.GetNumber(Right.LineCol);
+		if (leftValue.IsNull || rightValue.IsNull)
+			return DoubleOrString.Null;
+		double dividend = leftValue.GetNumber(Left.LineCol);
+		return FloorDivision.Divide(dividend, GetDivisor(rightValue)).Remainder;
 	}
 }

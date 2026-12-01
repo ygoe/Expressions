@@ -15,10 +15,8 @@ public sealed class EvaluationShould
 	[DataRow("1 << 4", 16.0)]
 	[DataRow("32 >> 2", 8.0)]
 	[DataRow("17 % 5", 2.0)]
-	[DataRow("-7 % 3", -1.0)]
-	[DataRow("1 / 0", double.PositiveInfinity)]
-	[DataRow("0 / 0 ?? 5", 5.0)]
-	[DataRow("1 % 0", null)]
+	[DataRow("-7 % 3", 2.0)]
+	[DataRow("7 % -3", -2.0)]
 	[DataRow("5 // 3", 1.0)]
 	[DataRow("6 // 3", 2.0)]
 	[DataRow("-3 // 3", -1.0)]
@@ -231,7 +229,7 @@ public sealed class EvaluationShould
 	[DataRow("1 << 31", -2147483648.0)]
 	[DataRow("1 << 32", 1.0)]
 	[DataRow("~4294967295", 0.0)]
-	[DataRow("1 / 0 | 0", 0.0)]
+	[DataRow("10 ** 400 | 0", 0.0)]
 	public void ConvertBitwiseOperandsLikeJavaScript(string expression, double expectedResult)
 	{
 		var context = new EvaluationContext();
@@ -239,6 +237,32 @@ public sealed class EvaluationShould
 		DoubleOrString actualResult = Evaluate(expression, context);
 
 		Assert.AreEqual(expectedResult, actualResult.Number);
+	}
+
+	[TestMethod]
+	[DataRow("c + 1")]
+	[DataRow("1 - c")]
+	[DataRow("c * 2")]
+	[DataRow(@"""ab"" * c")]
+	[DataRow("c / 0")]
+	[DataRow("2 // c")]
+	[DataRow("c % 2")]
+	[DataRow("c ** 2")]
+	[DataRow("c & 1")]
+	[DataRow("1 | c")]
+	[DataRow("c ^ 1")]
+	[DataRow("c << 1")]
+	[DataRow("1 >> c")]
+	[DataRow("-c")]
+	[DataRow("~c")]
+	[DataRow("(c + 1) * 2")]
+	public void ReturnNullForNullOperandOfNumberOperator(string expression)
+	{
+		var context = new EvaluationContext();
+
+		DoubleOrString actualResult = Evaluate(expression, context);
+
+		Assert.IsTrue(actualResult.IsNull);
 	}
 
 	[TestMethod]

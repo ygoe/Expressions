@@ -21,6 +21,8 @@ public class SubtractOpNode : BinaryOpNode
 	{
 		DoubleOrString leftValue = Left.Evaluate(context);
 		DoubleOrString rightValue = Right.Evaluate(context);
+		if (leftValue.IsNull || rightValue.IsNull)
+			return DoubleOrString.Null;
 		return leftValue.GetNumber(Left.LineCol) - rightValue.GetNumber(Right.LineCol);
 	}
 }

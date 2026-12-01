@@ -41,6 +41,7 @@ public sealed class EvaluationShouldFailTo
 	[DataRow(@"""abc"" + 12", 1, 1)]
 	[DataRow(@"1 + ""a""", 1, 5)]
 	[DataRow(@"""a"" - 1", 1, 1)]
+	[DataRow(@""""" - 1", 1, 1)]
 	[DataRow(@"1 % ""a""", 1, 5)]
 	[DataRow(@"""a"" // 1", 1, 1)]
 	[DataRow(@"1 ** ""a""", 1, 6)]
@@ -60,15 +61,19 @@ public sealed class EvaluationShouldFailTo
 	}
 
 	[TestMethod]
-	[DataRow("c + 1", 1, 1)]
-	[DataRow("1 + c", 1, 5)]
-	public void AddNull(string input, int line, int column)
+	[DataRow("1 / 0", 1, 5)]
+	[DataRow("0 / 0", 1, 5)]
+	[DataRow("1 // 0", 1, 6)]
+	[DataRow("1 % 0", 1, 5)]
+	[DataRow(@"5 % ""0""", 1, 5)]
+	[DataRow("1 / (2 - 2)", 1, 8)]
+	public void DivideByZero(string input, int line, int column)
 	{
 		var context = new EvaluationContext();
 
 		var ex = Assert.ThrowsExactly<FormatException>(() => Evaluate(input, context));
 
-		Assert.Contains("cannot be interpreted as number", ex.Message);
+		Assert.Contains("Division by zero", ex.Message);
 		AssertPosition(ex, line, column);
 	}
 

@@ -21,6 +21,8 @@ public class RightShiftOpNode : BinaryOpNode
 	{
 		DoubleOrString leftValue = Left.Evaluate(context);
 		DoubleOrString rightValue = Right.Evaluate(context);
+		if (leftValue.IsNull || rightValue.IsNull)
+			return DoubleOrString.Null;
 		return leftValue.GetInteger(Left.LineCol) >> rightValue.GetInteger(Right.LineCol);
 	}
 }

@@ -1,7 +1,7 @@
 namespace Unclassified.Expressions.AstNodes;
 
 /// <summary>
-/// Represents an arithmetic division operator node in an abstract syntax tree (AST).
+/// Represents an arithmetic floor division operator node in an abstract syntax tree (AST).
 /// </summary>
 public class FloorDivideOpNode : BinaryOpNode
 {
@@ -21,6 +21,9 @@ public class FloorDivideOpNode : BinaryOpNode
 	{
 		DoubleOrString leftValue = Left.Evaluate(context);
 		DoubleOrString rightValue = Right.Evaluate(context);
-		return Math.Floor(leftValue.GetNumber(Left.LineCol) / rightValue.GetNumber(Right.LineCol));
+		if (leftValue.IsNull || rightValue.IsNull)
+			return DoubleOrString.Null;
+		double dividend = leftValue.GetNumber(Left.LineCol);
+		return FloorDivision.Divide(dividend, GetDivisor(rightValue)).Quotient;
 	}
 }
