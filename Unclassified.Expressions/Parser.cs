@@ -37,6 +37,16 @@ public class Parser
 		return node;
 	}
 
+	/// <summary>
+	/// Determines whether an operator token value is a binary operator.
+	/// </summary>
+	/// <param name="op">The value of an operator token, like <c>+</c> or <c>&amp;&amp;</c>.</param>
+	/// <remarks>
+	/// The <c>-</c> operator is both a binary and a unary operator; the parser decides by its
+	/// position.
+	/// </remarks>
+	public static bool IsBinaryOperator(string op) => GetBinaryPrecedence(op) != null;
+
 	private Token Consume(TokenType type)
 	{
 		var token = position < tokens.Count ? tokens[position++] : new Token();
@@ -74,7 +84,7 @@ public class Parser
 		bool isLeftUnary = Match(TokenType.Operator) && IsUnaryOperator(Current);
 		AstNode left = ParseUnaryExpression();
 		while (Match(TokenType.Operator) &&
-			GetBinaryPrecedence(Current) is int opPrecedence &&
+			GetBinaryPrecedence(Current.Value) is int opPrecedence &&
 			opPrecedence <= precedence)
 		{
 			var op = Consume(TokenType.Operator);
@@ -215,14 +225,14 @@ public class Parser
 
 	// C# reference: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/#operator-precedence
 	/// <summary>
-	/// Returns the precedence of a binary operator, or null if the token is no binary operator.
+	/// Returns the precedence of a binary operator, or null if the value is no binary operator.
 	/// </summary>
 	/// <remarks>
 	/// A lower value binds stronger. The values must match the operator table in README.md. Unary
 	/// operators bind stronger than all binary operators, so <see cref="ParseBinaryExpression"/>
 	/// rejects a unary operation as the left operand of <c>**</c> instead of guessing its meaning.
 	/// </remarks>
-	private static int? GetBinaryPrecedence(Token token) => token.Value switch
+	private static int? GetBinaryPrecedence(string op) => op switch
 	{
 		"**" => 1,
 

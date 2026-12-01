@@ -288,4 +288,30 @@ public sealed class ParserShould
 
 		Assert.AreEqual(expected, ast);
 	}
+
+	[TestMethod]
+	[DataRow("+")]
+	[DataRow("-")]
+	[DataRow("**")]
+	[DataRow("..")]
+	[DataRow("&&")]
+	[DataRow("??")]
+	public void IdentifyBinaryOperator(string op)
+	{
+		bool isBinary = Parser.IsBinaryOperator(op);
+
+		Assert.IsTrue(isBinary);
+	}
+
+	[TestMethod]
+	[DataRow("!")]
+	[DataRow("~")]
+	[DataRow("=")]
+	[DataRow("")]
+	public void IdentifyNonBinaryOperator(string op)
+	{
+		bool isBinary = Parser.IsBinaryOperator(op);
+
+		Assert.IsFalse(isBinary);
+	}
 }
