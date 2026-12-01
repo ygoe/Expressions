@@ -12,7 +12,7 @@ public sealed class DoubleOrStringShouldFailTo
 	[DataRow("0x10")]
 	[DataRow("1,000.5")]
 	[DataRow("NaN")]
-	[DataRow("1e400")]
+	[DataRow("inf")]
 	public void ParseNonNumericString(string? str)
 	{
 		bool isNumber = DoubleOrString.TryParseNumber(str, out _);

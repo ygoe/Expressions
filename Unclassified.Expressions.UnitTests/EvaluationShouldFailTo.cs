@@ -61,13 +61,30 @@ public sealed class EvaluationShouldFailTo
 	}
 
 	[TestMethod]
-	[DataRow("1 / 0", 1, 5)]
+	[DataRow("10 ** 400 + -(10 ** 400)", 1, 11)]
+	[DataRow("10 ** 400 - 10 ** 400", 1, 11)]
+	[DataRow("0 * 10 ** 400", 1, 3)]
+	[DataRow("10 ** 400 / 10 ** 400", 1, 11)]
+	[DataRow("10 ** 400 // 3", 1, 11)]
+	[DataRow("10 ** 400 % 3", 1, 11)]
+	[DataRow("(-1) ** 0.5", 1, 6)]
+	public void CalculateResultWithoutNumber(string input, int line, int column)
+	{
+		var context = new EvaluationContext();
+
+		var ex = Assert.ThrowsExactly<FormatException>(() => Evaluate(input, context));
+
+		Assert.Contains("Result is not a number", ex.Message);
+		AssertPosition(ex, line, column);
+	}
+
+	[TestMethod]
 	[DataRow("0 / 0", 1, 5)]
-	[DataRow("1 // 0", 1, 6)]
+	[DataRow("0 // 0", 1, 6)]
 	[DataRow("1 % 0", 1, 5)]
 	[DataRow(@"5 % ""0""", 1, 5)]
-	[DataRow("1 / (2 - 2)", 1, 8)]
-	public void DivideByZero(string input, int line, int column)
+	[DataRow("0 / (2 - 2)", 1, 8)]
+	public void DivideWithoutNumberResult(string input, int line, int column)
 	{
 		var context = new EvaluationContext();
 

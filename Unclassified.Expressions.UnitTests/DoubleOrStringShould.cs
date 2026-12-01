@@ -19,6 +19,19 @@ public sealed class DoubleOrStringShould
 		[new DoubleOrString(5), DoubleOrString.Null, null],
 	];
 
+	public static IEnumerable<object[]> NumberKindRows =>
+	[
+		[new DoubleOrString(12.5), true, false],
+		[new DoubleOrString(-0.0), true, false],
+		[DoubleOrString.Convert("5"), true, false],
+		[new DoubleOrString(double.PositiveInfinity), false, true],
+		[new DoubleOrString(double.NegativeInfinity), false, true],
+		[DoubleOrString.Convert("Infinity"), false, true],
+		[new DoubleOrString("Infinity"), false, false],
+		[new DoubleOrString("abc"), false, false],
+		[DoubleOrString.Null, false, false],
+	];
+
 	public static IEnumerable<object[]> EqualityRows =>
 	[
 		[new DoubleOrString(3), DoubleOrString.Convert("3"), true],
@@ -53,6 +66,14 @@ public sealed class DoubleOrStringShould
 		Assert.IsNull(dos.String);
 		Assert.IsFalse(dos.IsNull);
 		Assert.IsFalse(dos.IsNullOrEmpty);
+	}
+
+	[TestMethod]
+	public void ConstructNullFromNaN()
+	{
+		var dos = new DoubleOrString(double.NaN);
+
+		Assert.IsTrue(dos.IsNull);
 	}
 
 	[TestMethod]
@@ -172,6 +193,9 @@ public sealed class DoubleOrStringShould
 	[DataRow(" -2,5e3 ", -2500.0)]
 	[DataRow("+5", 5.0)]
 	[DataRow("1,000", 1.0)]
+	[DataRow("Infinity", double.PositiveInfinity)]
+	[DataRow(" -infinity ", double.NegativeInfinity)]
+	[DataRow("1e400", double.PositiveInfinity)]
 	public void ParseNumber(string str, double expected)
 	{
 		bool isNumber = DoubleOrString.TryParseNumber(str, out double number);
@@ -251,6 +275,14 @@ public sealed class DoubleOrStringShould
 		string str = dos.ToString();
 
 		Assert.AreEqual(expected, str);
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(NumberKindRows))]
+	public void TellFiniteFromInfiniteNumbers(DoubleOrString dos, bool isFinite, bool isInfinite)
+	{
+		Assert.AreEqual(isFinite, dos.IsFiniteNumber);
+		Assert.AreEqual(isInfinite, dos.IsInfiniteNumber);
 	}
 
 	[TestMethod]

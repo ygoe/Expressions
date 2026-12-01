@@ -38,7 +38,7 @@ public class MultiplyOpNode : BinaryOpNode
 		{
 			if (rightValue.IsNumber)
 			{
-				return leftValue.Number * rightValue.Number;
+				return ToNumberResult(leftValue.Number * rightValue.Number);
 			}
 			return Repeat(rightValue.GetString(), leftValue.Integer);
 		}

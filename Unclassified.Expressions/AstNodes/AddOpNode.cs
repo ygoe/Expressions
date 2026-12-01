@@ -27,6 +27,8 @@ public class AddOpNode : BinaryOpNode
 		DoubleOrString rightValue = Right.Evaluate(context);
 		if (leftValue.IsNull || rightValue.IsNull)
 			return DoubleOrString.Null;
-		return leftValue.GetNumber(Left.LineCol) + rightValue.GetNumber(Right.LineCol);
+		double left = leftValue.GetNumber(Left.LineCol);
+		double right = rightValue.GetNumber(Right.LineCol);
+		return ToNumberResult(left + right);
 	}
 }

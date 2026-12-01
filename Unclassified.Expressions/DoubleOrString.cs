@@ -6,6 +6,19 @@ namespace Unclassified.Expressions;
 /// <summary>
 /// Stores a value as either a double number, when possible, or otherwise a nullable string.
 /// </summary>
+/// <remarks>
+/// <para>
+/// A number can be any double except NaN: finite numbers, positive and negative infinity, and
+/// negative zero. NaN in <see cref="Number"/> marks a value without a number, a string or null,
+/// so it cannot be a number value of its own. A NaN passed to the constructor or to
+/// <see cref="Convert"/> results in the null value; an operator that calculates NaN throws
+/// instead.
+/// </para>
+/// <para>
+/// The value holds both a number and a string for a numeric string, which keeps its original
+/// text next to the number.
+/// </para>
+/// </remarks>
 public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 {
 	/// <summary>
@@ -58,15 +71,23 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	}
 
 	/// <summary>
-	/// Parses a finite number from a string with a point or a comma as decimal separator.
+	/// Parses a number from a string with a point or a comma as decimal separator.
 	/// </summary>
 	/// <param name="str">The string to parse.</param>
 	/// <param name="number">The parsed number, or 0 if the string is no number.</param>
 	/// <returns>true if the string is a number; otherwise, false.</returns>
 	/// <remarks>
+	/// <para>
 	/// White space around the number, a sign and an exponent are accepted. Thousands separators
 	/// are not supported, so a string with more than one separator, like "1,000.5" or "1.000.000",
-	/// is no number, and "1,000" is the number 1. Neither are the names of infinity and NaN.
+	/// is no number, and "1,000" is the number 1.
+	/// </para>
+	/// <para>
+	/// "Infinity" in any letter case and with an optional sign is infinity, so that the text of an
+	/// infinite number, which <see cref="GetString"/> writes, parses back. A number too large for a
+	/// double, like "1e400", is infinity as well, like a number literal or a calculation that
+	/// overflows. "NaN" is no number, because NaN marks a value without a number.
+	/// </para>
 	/// </remarks>
 	public static bool TryParseNumber(string? str, out double number)
 	{
@@ -89,7 +110,7 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 		{
 			return false;
 		}
-		if (!double.IsFinite(parsedNumber))
+		if (double.IsNaN(parsedNumber))
 			return false;
 		number = parsedNumber;
 		return true;
@@ -129,7 +150,7 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DoubleOrString"/> struct with a number value.
 	/// </summary>
-	/// <param name="number">The number value.</param>
+	/// <param name="number">The number value; NaN results in the null value.</param>
 	public DoubleOrString(double number)
 	{
 		Number = number;
@@ -176,6 +197,16 @@ public readonly struct DoubleOrString : IEquatable<DoubleOrString>
 	/// Gets a value indicating whether the value is a number.
 	/// </summary>
 	public bool IsNumber => !double.IsNaN(Number);
+
+	/// <summary>
+	/// Gets a value indicating whether the value is a finite number.
+	/// </summary>
+	public bool IsFiniteNumber => double.IsFinite(Number);
+
+	/// <summary>
+	/// Gets a value indicating whether the value is an infinite number.
+	/// </summary>
+	public bool IsInfiniteNumber => double.IsInfinity(Number);
 
 	/// <summary>
 	/// Gets a value indicating whether the value is null.

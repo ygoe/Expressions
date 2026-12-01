@@ -23,6 +23,8 @@ public class PowerOpNode : BinaryOpNode
 		DoubleOrString rightValue = Right.Evaluate(context);
 		if (leftValue.IsNull || rightValue.IsNull)
 			return DoubleOrString.Null;
-		return Math.Pow(leftValue.GetNumber(Left.LineCol), rightValue.GetNumber(Right.LineCol));
+		double left = leftValue.GetNumber(Left.LineCol);
+		double right = rightValue.GetNumber(Right.LineCol);
+		return ToNumberResult(Math.Pow(left, right));
 	}
 }

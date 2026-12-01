@@ -28,6 +28,9 @@ public class ModuloOpNode : BinaryOpNode
 		if (leftValue.IsNull || rightValue.IsNull)
 			return DoubleOrString.Null;
 		double dividend = leftValue.GetNumber(Left.LineCol);
-		return FloorDivision.Divide(dividend, GetDivisor(rightValue)).Remainder;
+		double divisor = rightValue.GetNumber(Right.LineCol);
+		if (divisor == 0)
+			throw CreateDivisionByZeroException();
+		return ToNumberResult(FloorDivision.Divide(dividend, divisor).Remainder);
 	}
 }

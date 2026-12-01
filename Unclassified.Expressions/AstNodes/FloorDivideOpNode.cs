@@ -24,6 +24,14 @@ public class FloorDivideOpNode : BinaryOpNode
 		if (leftValue.IsNull || rightValue.IsNull)
 			return DoubleOrString.Null;
 		double dividend = leftValue.GetNumber(Left.LineCol);
-		return FloorDivision.Divide(dividend, GetDivisor(rightValue)).Quotient;
+		double divisor = rightValue.GetNumber(Right.LineCol);
+		if (divisor == 0)
+		{
+			if (dividend == 0)
+				throw CreateDivisionByZeroException();
+			// Infinity like in Lua, where Python throws
+			return dividend / divisor;
+		}
+		return ToNumberResult(FloorDivision.Divide(dividend, divisor).Quotient);
 	}
 }

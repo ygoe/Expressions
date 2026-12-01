@@ -23,6 +23,10 @@ public class DivideOpNode : BinaryOpNode
 		DoubleOrString rightValue = Right.Evaluate(context);
 		if (leftValue.IsNull || rightValue.IsNull)
 			return DoubleOrString.Null;
-		return leftValue.GetNumber(Left.LineCol) / GetDivisor(rightValue);
+		double dividend = leftValue.GetNumber(Left.LineCol);
+		double divisor = rightValue.GetNumber(Right.LineCol);
+		if (dividend == 0 && divisor == 0)
+			throw CreateDivisionByZeroException();
+		return ToNumberResult(dividend / divisor);
 	}
 }

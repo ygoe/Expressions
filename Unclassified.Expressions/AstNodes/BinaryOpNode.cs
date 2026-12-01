@@ -32,21 +32,38 @@ public abstract class BinaryOpNode : AstNode
 	protected override IEnumerable<AstNode> EnumerateChildren() => [Left, Right];
 
 	/// <summary>
-	/// Returns the number of the right operand value for a division and throws an exception if it
-	/// is 0.
+	/// Creates the exception for a division by zero that has no number as result, at the position
+	/// of the <see cref="Right"/> operand.
 	/// </summary>
-	/// <param name="rightValue">The value of the <see cref="Right"/> operand.</param>
-	/// <returns>The divisor, other than 0.</returns>
-	/// <exception cref="FormatException">When the value is not a number or is 0.</exception>
-	protected double GetDivisor(DoubleOrString rightValue)
+	/// <remarks>
+	/// A nonzero number divided by zero is infinity, but 0 / 0 and a remainder of a division by
+	/// zero would be NaN, which a <see cref="DoubleOrString"/> cannot hold as a number.
+	/// </remarks>
+	protected FormatException CreateDivisionByZeroException()
 	{
-		double divisor = rightValue.GetNumber(Right.LineCol);
-		if (divisor == 0)
+		return new FormatException(
+			$"Division by zero in line {Right.LineCol.Line}, column {Right.LineCol.Column}.");
+	}
+
+	/// <summary>
+	/// Returns the calculated number as result value and throws an exception if it is NaN.
+	/// </summary>
+	/// <param name="result">The number that the operator calculated.</param>
+	/// <returns>The result value.</returns>
+	/// <exception cref="FormatException">When the result is NaN.</exception>
+	/// <remarks>
+	/// A <see cref="DoubleOrString"/> would turn NaN into null, which stands for a missing or
+	/// unknown operand. A calculation without a number result, like infinity minus infinity, is
+	/// an error instead, at the position of the operator.
+	/// </remarks>
+	protected DoubleOrString ToNumberResult(double result)
+	{
+		if (double.IsNaN(result))
 		{
 			throw new FormatException(
-				$"Division by zero in line {Right.LineCol.Line}, column {Right.LineCol.Column}.");
+				$"Result is not a number in line {LineCol.Line}, column {LineCol.Column}.");
 		}
-		return divisor;
+		return result;
 	}
 
 	/// <inheritdoc/>
