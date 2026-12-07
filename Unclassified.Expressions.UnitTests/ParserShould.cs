@@ -3,9 +3,16 @@ using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
 
 namespace Unclassified.Expressions.UnitTests;
 
+/// <summary>
+/// Tests the syntax trees that the parser builds from the tokens of an expression.
+/// </summary>
 [TestClass]
 public sealed class ParserShould
 {
+	/// <summary>
+	/// Checks that a binary operation becomes its operator node with both operands, at the
+	/// position of the operator.
+	/// </summary>
 	[TestMethod]
 	public void ParseBinaryOperator()
 	{
@@ -21,6 +28,10 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that a unary operation becomes its operator node with its operand, at the position of
+	/// the operator.
+	/// </summary>
 	[TestMethod]
 	public void ParseUnaryOperator()
 	{
@@ -35,6 +46,9 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that a minus before a number becomes a negation node of a positive number.
+	/// </summary>
 	[TestMethod]
 	public void ParseNegativeNumberAsNegation()
 	{
@@ -49,6 +63,9 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that parentheses group a subexpression as an operand without a node of their own.
+	/// </summary>
 	[TestMethod]
 	public void ParseParentheses()
 	{
@@ -67,6 +84,10 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that an assignment becomes a node with the variable name and the whole expression on
+	/// its right side, at the position of the equals sign.
+	/// </summary>
 	[TestMethod]
 	public void ParseAssignment()
 	{
@@ -88,6 +109,9 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that an identifier without parentheses becomes a variable node.
+	/// </summary>
 	[TestMethod]
 	public void ParseVariable()
 	{
@@ -103,6 +127,9 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that an identifier with empty parentheses becomes a function call without arguments.
+	/// </summary>
 	[TestMethod]
 	public void ParseFunctionCallWithoutArguments()
 	{
@@ -118,6 +145,9 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that a function call with a single argument has that argument as its only child.
+	/// </summary>
 	[TestMethod]
 	public void ParseFunctionCallWithArgument()
 	{
@@ -136,6 +166,9 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that a function argument can be an expression with operators and parentheses.
+	/// </summary>
 	[TestMethod]
 	public void ParseFunctionCallWithExpressionArgument()
 	{
@@ -162,6 +195,10 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that comma-separated arguments become the arguments of a function call in their
+	/// order.
+	/// </summary>
 	[TestMethod]
 	public void ParseFunctionCallWithArguments()
 	{
@@ -181,6 +218,9 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that a function call can be part of an argument of another function call.
+	/// </summary>
 	[TestMethod]
 	public void ParseNestedFunctionCalls()
 	{
@@ -208,6 +248,10 @@ public sealed class ParserShould
 			ast);
 	}
 
+	/// <summary>
+	/// Checks that a token that the application inserts into the tokens of the lexer, without a
+	/// position, is parsed like the other tokens.
+	/// </summary>
 	[TestMethod]
 	public void ParseTokenInsertedByApplication()
 	{
@@ -225,8 +269,14 @@ public sealed class ParserShould
 			ast);
 	}
 
-	// Each row compares two neighbouring precedence levels, so that a change of one level fails a
-	// row. The parentheses in the expected input do not create a node of their own.
+	/// <summary>
+	/// Checks that an operator binds more strongly than an operator of the next lower precedence
+	/// level.
+	/// </summary>
+	/// <remarks>
+	/// Each row compares two neighbouring precedence levels, so that a change of one level fails a
+	/// row. The parentheses in the expected input do not create a node of their own.
+	/// </remarks>
 	[TestMethod]
 	[DataRow("-a * b", "(-a) * b")]
 	[DataRow("2 * 3 ** 2", "2 * (3 ** 2)")]
@@ -251,6 +301,9 @@ public sealed class ParserShould
 		Assert.AreEqual(expected, ast);
 	}
 
+	/// <summary>
+	/// Checks that operators of the same precedence group from left to right.
+	/// </summary>
 	[TestMethod]
 	[DataRow("10 - 4 - 3", "(10 - 4) - 3")]
 	[DataRow("8 / 4 % 3", "(8 / 4) % 3")]
@@ -265,6 +318,10 @@ public sealed class ParserShould
 		Assert.AreEqual(expected, ast);
 	}
 
+	/// <summary>
+	/// Checks that the power operator groups from right to left, also before an operator of lower
+	/// precedence.
+	/// </summary>
 	[TestMethod]
 	[DataRow("2 ** 3 ** 2", "2 ** (3 ** 2)")]
 	[DataRow("a ** b ** c * d", "(a ** (b ** c)) * d")]
@@ -277,6 +334,9 @@ public sealed class ParserShould
 		Assert.AreEqual(expected, ast);
 	}
 
+	/// <summary>
+	/// Checks that a unary operation without parentheses is accepted as the exponent of a power.
+	/// </summary>
 	[TestMethod]
 	[DataRow("2 ** -1", "2 ** (-1)")]
 	[DataRow("2 ** !a", "2 ** (!a)")]
@@ -289,29 +349,26 @@ public sealed class ParserShould
 		Assert.AreEqual(expected, ast);
 	}
 
+	/// <summary>
+	/// Checks that <see cref="Parser.IsBinaryOperator"/> accepts binary operator symbols,
+	/// including the minus that is also a unary operator, and rejects the unary operators, the
+	/// assignment and an empty string.
+	/// </summary>
 	[TestMethod]
-	[DataRow("+")]
-	[DataRow("-")]
-	[DataRow("**")]
-	[DataRow("..")]
-	[DataRow("&&")]
-	[DataRow("??")]
-	public void IdentifyBinaryOperator(string op)
+	[DataRow("+", true)]
+	[DataRow("-", true)]
+	[DataRow("**", true)]
+	[DataRow("..", true)]
+	[DataRow("&&", true)]
+	[DataRow("??", true)]
+	[DataRow("!", false)]
+	[DataRow("~", false)]
+	[DataRow("=", false)]
+	[DataRow("", false)]
+	public void IdentifyBinaryOperator(string op, bool expectBinary)
 	{
 		bool isBinary = Parser.IsBinaryOperator(op);
 
-		Assert.IsTrue(isBinary);
-	}
-
-	[TestMethod]
-	[DataRow("!")]
-	[DataRow("~")]
-	[DataRow("=")]
-	[DataRow("")]
-	public void IdentifyNonBinaryOperator(string op)
-	{
-		bool isBinary = Parser.IsBinaryOperator(op);
-
-		Assert.IsFalse(isBinary);
+		Assert.AreEqual(expectBinary, isBinary);
 	}
 }

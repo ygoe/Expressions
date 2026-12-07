@@ -223,14 +223,19 @@ public class Parser
 		_ => false
 	};
 
-	// C# reference: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/#operator-precedence
 	/// <summary>
 	/// Returns the precedence of a binary operator, or null if the value is no binary operator.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// A lower value binds stronger. The values must match the operator table in README.md. Unary
 	/// operators bind stronger than all binary operators, so <see cref="ParseBinaryExpression"/>
 	/// rejects a unary operation as the left operand of <c>**</c> instead of guessing its meaning.
+	/// </para>
+	/// <para>
+	/// C# reference:
+	/// <see href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/#operator-precedence"/>
+	/// </para>
 	/// </remarks>
 	private static int? GetBinaryPrecedence(string op) => op switch
 	{

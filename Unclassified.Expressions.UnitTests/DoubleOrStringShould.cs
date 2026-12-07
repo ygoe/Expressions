@@ -2,6 +2,9 @@ using System.Text.Json.Nodes;
 
 namespace Unclassified.Expressions.UnitTests;
 
+/// <summary>
+/// Tests the conversion, parsing, formatting, comparison and equality of values.
+/// </summary>
 [TestClass]
 public sealed class DoubleOrStringShould
 {
@@ -45,6 +48,9 @@ public sealed class DoubleOrStringShould
 		[DoubleOrString.Null, new DoubleOrString(""), false],
 	];
 
+	/// <summary>
+	/// Checks that converting null yields the null value, which has neither a number nor a string.
+	/// </summary>
 	[TestMethod]
 	public void ConvertNull()
 	{
@@ -56,6 +62,9 @@ public sealed class DoubleOrStringShould
 		Assert.IsTrue(dos.IsNullOrEmpty);
 	}
 
+	/// <summary>
+	/// Checks that converting a double yields that number without a string.
+	/// </summary>
 	[TestMethod]
 	public void ConvertDouble()
 	{
@@ -68,6 +77,9 @@ public sealed class DoubleOrStringShould
 		Assert.IsFalse(dos.IsNullOrEmpty);
 	}
 
+	/// <summary>
+	/// Checks that a value constructed from NaN is the null value.
+	/// </summary>
 	[TestMethod]
 	public void ConstructNullFromNaN()
 	{
@@ -76,6 +88,9 @@ public sealed class DoubleOrStringShould
 		Assert.IsTrue(dos.IsNull);
 	}
 
+	/// <summary>
+	/// Checks that converting an int or a long yields a number of the same value.
+	/// </summary>
 	[TestMethod]
 	[DataRow(12, 12.0)]
 	[DataRow(-3L, -3.0)]
@@ -87,6 +102,9 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(number, dos.Number);
 	}
 
+	/// <summary>
+	/// Checks that converting true or false yields the number 1 or 0.
+	/// </summary>
 	[TestMethod]
 	[DataRow(true, 1.0)]
 	[DataRow(false, 0.0)]
@@ -97,6 +115,9 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(new DoubleOrString(number), dos);
 	}
 
+	/// <summary>
+	/// Checks that converting a JSON true or false yields the number 1 or 0.
+	/// </summary>
 	[TestMethod]
 	[DataRow("true", 1.0)]
 	[DataRow("false", 0.0)]
@@ -107,6 +128,9 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(new DoubleOrString(number), dos);
 	}
 
+	/// <summary>
+	/// Checks that converting a JSON number yields that number without a string.
+	/// </summary>
 	[TestMethod]
 	public void ConvertJsonNumber()
 	{
@@ -117,6 +141,10 @@ public sealed class DoubleOrStringShould
 		Assert.IsNull(dos.String);
 	}
 
+	/// <summary>
+	/// Checks that converting a non-numeric string, also one that starts with digits or is a hex
+	/// literal, yields that string without a number.
+	/// </summary>
 	[TestMethod]
 	[DataRow("abc")]
 	[DataRow("12ab")]
@@ -130,6 +158,10 @@ public sealed class DoubleOrStringShould
 		Assert.IsFalse(dos.IsNull);
 	}
 
+	/// <summary>
+	/// Checks that converting an empty string yields an empty string that is neither a number nor
+	/// null.
+	/// </summary>
 	[TestMethod]
 	public void ConvertEmptyString()
 	{
@@ -141,6 +173,10 @@ public sealed class DoubleOrStringShould
 		Assert.IsTrue(dos.IsNullOrEmpty);
 	}
 
+	/// <summary>
+	/// Checks that converting a numeric string with surrounding spaces yields its number and keeps
+	/// the original text.
+	/// </summary>
 	[TestMethod]
 	public void ConvertNumericString()
 	{
@@ -151,6 +187,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(" 123.5 ", dos.String);
 	}
 
+	/// <summary>
+	/// Checks that a value constructed from a string, also a numeric one or null, holds that string
+	/// without a number.
+	/// </summary>
 	[TestMethod]
 	[DataRow("abc")]
 	[DataRow("12")]
@@ -164,6 +204,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(str, dos.String);
 	}
 
+	/// <summary>
+	/// Checks that the number of a value is its own number or the one parsed from its string, also
+	/// with a decimal comma.
+	/// </summary>
 	[TestMethod]
 	[DataRow(12.5, 12.5)]
 	[DataRow("12.5", 12.5)]
@@ -175,6 +219,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(number, dos.GetNumber());
 	}
 
+	/// <summary>
+	/// Checks that a value constructed from a numeric string is not a number itself, but parses as
+	/// one wherever a number or an integer is requested.
+	/// </summary>
 	[TestMethod]
 	public void GetNumberOfStringWithoutNumberValue()
 	{
@@ -187,6 +235,10 @@ public sealed class DoubleOrStringShould
 		Assert.IsFalse(dos.IsNumber);
 	}
 
+	/// <summary>
+	/// Checks that a numeric string parses with a decimal point or comma, spaces, a sign, an
+	/// exponent or as infinity, and that a number too large for a double parses as infinity.
+	/// </summary>
 	[TestMethod]
 	[DataRow("1.5", 1.5)]
 	[DataRow("1,5", 1.5)]
@@ -204,6 +256,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(expected, number);
 	}
 
+	/// <summary>
+	/// Checks that two values compare as numbers if both are numbers and otherwise ordinally as
+	/// strings, and that null is comparable only with null.
+	/// </summary>
 	[TestMethod]
 	[DynamicData(nameof(CompareValuesRows))]
 	public void CompareValues(DoubleOrString left, DoubleOrString right, int? expectedSign)
@@ -213,6 +269,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(expectedSign, result != null ? Math.Sign((int)result) : null);
 	}
 
+	/// <summary>
+	/// Checks that a value converts to a 32-bit integer by truncating and wrapping around like in
+	/// JavaScript, with infinity as 0, also when a position is given.
+	/// </summary>
 	[TestMethod]
 	[DataRow(12.0, 12)]
 	[DataRow("12", 12)]
@@ -234,6 +294,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(number, dos.GetInteger(new LineCol(1, 1)));
 	}
 
+	/// <summary>
+	/// Checks that <see cref="DoubleOrString.Integer"/> rounds half to even and clamps to the range
+	/// of <see cref="int"/>.
+	/// </summary>
 	[TestMethod]
 	[DataRow(12.0, 12)]
 	[DataRow("12.7", 13)]
@@ -249,6 +313,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(number, dos.Integer);
 	}
 
+	/// <summary>
+	/// Checks that the string of a value is its original text, its formatted number, or null for
+	/// the null value.
+	/// </summary>
 	[TestMethod]
 	[DataRow(12.0, "12")]
 	[DataRow("12", "12")]
@@ -262,6 +330,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(str, dos.GetString());
 	}
 
+	/// <summary>
+	/// Checks that <see cref="DoubleOrString.ToString"/> returns the original text or the formatted
+	/// number, and an empty string for the null value.
+	/// </summary>
 	[TestMethod]
 	[DataRow(12.5, "12.5")]
 	[DataRow(" 12 ", " 12 ")]
@@ -277,6 +349,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(expected, str);
 	}
 
+	/// <summary>
+	/// Checks whether a value is a finite or an infinite number, where a string constructed without
+	/// conversion is neither.
+	/// </summary>
 	[TestMethod]
 	[DynamicData(nameof(NumberKindRows))]
 	public void TellFiniteFromInfiniteNumbers(DoubleOrString dos, bool isFinite, bool isInfinite)
@@ -285,6 +361,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(isInfinite, dos.IsInfiniteNumber);
 	}
 
+	/// <summary>
+	/// Checks whether two values are equal through both Equals methods and the equality operators,
+	/// where a string constructed without conversion differs from a converted numeric string.
+	/// </summary>
 	[TestMethod]
 	[DynamicData(nameof(EqualityRows))]
 	public void BeEqual(DoubleOrString da, DoubleOrString db, bool equals)
@@ -296,6 +376,10 @@ public sealed class DoubleOrStringShould
 		Assert.AreEqual(!equals, da != db);
 	}
 
+	/// <summary>
+	/// Checks that equal values, also a number and a numeric string of that number, have the same
+	/// hash code.
+	/// </summary>
 	[TestMethod]
 	[DataRow(5.0, "5.0")]
 	[DataRow("abc", "abc")]

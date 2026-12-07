@@ -2,9 +2,16 @@ using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
 
 namespace Unclassified.Expressions.UnitTests;
 
+/// <summary>
+/// Tests the values that cannot be parsed or used as numbers.
+/// </summary>
 [TestClass]
 public sealed class DoubleOrStringShouldFailTo
 {
+	/// <summary>
+	/// Checks that parsing fails for null, whitespace, text, a hex literal, a thousands separator
+	/// before a decimal point, NaN and an abbreviated infinity.
+	/// </summary>
 	[TestMethod]
 	[DataRow(null)]
 	[DataRow(" ")]
@@ -20,6 +27,10 @@ public sealed class DoubleOrStringShouldFailTo
 		Assert.IsFalse(isNumber);
 	}
 
+	/// <summary>
+	/// Checks that <see cref="DoubleOrString.GetNumber()"/> throws a <see cref="FormatException"/>
+	/// for null, an empty string and a non-numeric string.
+	/// </summary>
 	[TestMethod]
 	[DataRow(null)]
 	[DataRow("")]
@@ -31,6 +42,10 @@ public sealed class DoubleOrStringShouldFailTo
 		Assert.ThrowsExactly<FormatException>(() => dos.GetNumber());
 	}
 
+	/// <summary>
+	/// Checks that getting the number of a non-numeric value at a given position fails with that
+	/// position in the message.
+	/// </summary>
 	[TestMethod]
 	[DataRow(null)]
 	[DataRow("")]
@@ -44,6 +59,10 @@ public sealed class DoubleOrStringShouldFailTo
 		AssertPosition(ex, 3, 78);
 	}
 
+	/// <summary>
+	/// Checks that <see cref="DoubleOrString.GetInteger()"/> throws a <see cref="FormatException"/>
+	/// for null, an empty string and a non-numeric string.
+	/// </summary>
 	[TestMethod]
 	[DataRow(null)]
 	[DataRow("")]
@@ -55,6 +74,10 @@ public sealed class DoubleOrStringShouldFailTo
 		Assert.ThrowsExactly<FormatException>(() => dos.GetInteger());
 	}
 
+	/// <summary>
+	/// Checks that getting the integer of a non-numeric value at a given position fails with that
+	/// position in the message.
+	/// </summary>
 	[TestMethod]
 	[DataRow(null)]
 	[DataRow("")]
@@ -68,6 +91,10 @@ public sealed class DoubleOrStringShouldFailTo
 		AssertPosition(ex, 3, 78);
 	}
 
+	/// <summary>
+	/// Checks that reading <see cref="DoubleOrString.Integer"/> throws an
+	/// <see cref="InvalidOperationException"/> for null, an empty string and a non-numeric string.
+	/// </summary>
 	[TestMethod]
 	[DataRow(null)]
 	[DataRow("")]

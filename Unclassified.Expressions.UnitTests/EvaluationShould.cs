@@ -3,9 +3,16 @@ using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
 
 namespace Unclassified.Expressions.UnitTests;
 
+/// <summary>
+/// Tests the evaluation of expressions from the input string to the result value.
+/// </summary>
 [TestClass]
 public sealed class EvaluationShould
 {
+	/// <summary>
+	/// Checks that each binary operator calculates the expected result from number operands,
+	/// including infinite results and logical results as 1 or 0.
+	/// </summary>
 	[TestMethod]
 	[DataRow("1 + 23", 24.0)]
 	[DataRow("1 + 2 * 3", 7.0)]
@@ -60,6 +67,9 @@ public sealed class EvaluationShould
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that each escape sequence in a string literal resolves to its character.
+	/// </summary>
 	[TestMethod]
 	[DataRow(@"""a\x20b""", "a b")]
 	[DataRow(@"""\u0041\u00e4""", "A\u00e4")]
@@ -79,6 +89,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(expectedResult, actualResult.GetString());
 	}
 
+	/// <summary>
+	/// Checks that binary operators repeat, add or logically combine string operands, where a
+	/// numeric string counts as its number.
+	/// </summary>
 	[TestMethod]
 	[DataRow(@"""abc"" * 3", "abcabcabc")]
 	[DataRow(@"""2"" * ""abc""", "abcabc")]
@@ -100,6 +114,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that repeating a string zero or a negative number of times yields an empty string,
+	/// with the count on either side of the operator.
+	/// </summary>
 	[TestMethod]
 	[DataRow(@"""ab"" * 0")]
 	[DataRow(@"""ab"" * -1")]
@@ -113,6 +131,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual("", actualResult.GetString());
 	}
 
+	/// <summary>
+	/// Checks that a string can be repeated to exactly <see cref="MultiplyOpNode.MaxRepeatLength"/>
+	/// characters.
+	/// </summary>
 	[TestMethod]
 	public void RepeatStringUpToMaximumLength()
 	{
@@ -123,6 +145,10 @@ public sealed class EvaluationShould
 		Assert.HasCount(MultiplyOpNode.MaxRepeatLength, actualResult.GetString()!);
 	}
 
+	/// <summary>
+	/// Checks that concatenation joins numbers, strings and null as text, and binds more weakly
+	/// than addition and more strongly than a shift.
+	/// </summary>
 	[TestMethod]
 	[DataRow(@"""abc""..12", "abc12")]
 	[DataRow(@"4 .. ""x"" .. 0", "4x0")]
@@ -142,6 +168,9 @@ public sealed class EvaluationShould
 		Assert.AreEqual(ToDoubleOrString(expectedResult), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that each comparison operator compares two numbers and yields 1 or 0.
+	/// </summary>
 	[TestMethod]
 	[DataRow("1 == 1", 1.0)]
 	[DataRow("2 == 3", 0.0)]
@@ -167,6 +196,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that comparisons with strings compare numeric strings as numbers and other values as
+	/// text, and that null equals only null and is neither less nor greater than a string.
+	/// </summary>
 	[TestMethod]
 	[DataRow(@"1 == ""1""", 1.0)]
 	[DataRow(@"1 == "" 1""", 1.0)]
@@ -209,6 +242,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that the boolean not, negation and bitwise not operators yield the expected results,
+	/// also when repeated.
+	/// </summary>
 	[TestMethod]
 	[DataRow("!2", 0.0)]
 	[DataRow("!0", 1.0)]
@@ -228,6 +265,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that bitwise operators truncate and wrap their operands to 32-bit integers like
+	/// JavaScript, with infinity as 0.
+	/// </summary>
 	[TestMethod]
 	[DataRow("2.7 | 0", 2.0)]
 	[DataRow("-2.7 | 0", -2.0)]
@@ -246,6 +287,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(expectedResult, actualResult.Number);
 	}
 
+	/// <summary>
+	/// Checks that each arithmetic and bitwise operator returns null for an undefined variable as
+	/// an operand, also before a division by zero and through a nested operation.
+	/// </summary>
 	[TestMethod]
 	[DataRow("c + 1")]
 	[DataRow("1 - c")]
@@ -272,6 +317,10 @@ public sealed class EvaluationShould
 		Assert.IsTrue(actualResult.IsNull);
 	}
 
+	/// <summary>
+	/// Checks that a variable evaluates to its value from the context, and an undefined one to
+	/// null.
+	/// </summary>
 	[TestMethod]
 	[DataRow("a + 10", 11.0)]
 	[DataRow("a + b", 3.0)]
@@ -287,6 +336,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(ToDoubleOrString(expectedValue), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that a string variable with a numeric text counts as a number for addition and
+	/// subtraction, but as text for concatenation, repetition and comparisons.
+	/// </summary>
 	[TestMethod]
 	[DataRow("text - 1", 4.0)]
 	[DataRow("text + 1", 6.0)]
@@ -307,6 +360,9 @@ public sealed class EvaluationShould
 		Assert.AreEqual(ToDoubleOrString(expectedValue), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that an assignment stores the value in the context and yields that value.
+	/// </summary>
 	[TestMethod]
 	[DataRow("a = 10", "a", 10.0)]
 	[DataRow("def = \"DEF\"", "def", "DEF")]
@@ -320,6 +376,9 @@ public sealed class EvaluationShould
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), context.Variables[variableName]);
 	}
 
+	/// <summary>
+	/// Checks that a chained assignment stores the value in each of its variables and yields it.
+	/// </summary>
 	[TestMethod]
 	public void AssignChainedVariables()
 	{
@@ -333,6 +392,10 @@ public sealed class EvaluationShould
 		Assert.IsFalse(context.Variables.ContainsKey("c"));
 	}
 
+	/// <summary>
+	/// Checks that the variables that one expression assigns are available to the following
+	/// expressions evaluated with the same context.
+	/// </summary>
 	[TestMethod]
 	public void KeepVariablesAcrossExpressions()
 	{
@@ -356,6 +419,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(65.0, context.Variables["x"]);
 	}
 
+	/// <summary>
+	/// Checks that a function call passes its arguments, also none, to the function of the context
+	/// and yields its result.
+	/// </summary>
 	[TestMethod]
 	[DataRow("abs(30)", 30.0)]
 	[DataRow("abs(-40)", 40.0)]
@@ -379,6 +446,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that the logical and, or and null-coalescing operators do not evaluate their right
+	/// operand when the left one decides the result.
+	/// </summary>
 	[TestMethod]
 	[DataRow("0 && fail()", 0.0)]
 	[DataRow(@""""" && fail()", 0.0)]
@@ -396,6 +467,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(DoubleOrString.Convert(expectedResult), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that the logical and null-coalescing operators evaluate their right operand when the
+	/// left one does not decide the result.
+	/// </summary>
 	[TestMethod]
 	[DataRow("1 && fail()")]
 	[DataRow("0 || fail()")]
@@ -408,6 +483,9 @@ public sealed class EvaluationShould
 		Assert.ThrowsExactly<ExpressionEvaluationException>(() => Evaluate(expression, context));
 	}
 
+	/// <summary>
+	/// Checks that a function argument that the function does not read is not evaluated.
+	/// </summary>
 	[TestMethod]
 	public void SkipUnaccessedFunctionArgument()
 	{
@@ -418,6 +496,9 @@ public sealed class EvaluationShould
 		Assert.AreEqual(new DoubleOrString(5.0), actualResult);
 	}
 
+	/// <summary>
+	/// Checks that enumerating the arguments of a function evaluates them from left to right.
+	/// </summary>
 	[TestMethod]
 	public void EvaluateEnumeratedFunctionArgumentsInOrder()
 	{
@@ -430,6 +511,9 @@ public sealed class EvaluationShould
 		Assert.AreEqual(new DoubleOrString(2.0), context.Variables["a"]);
 	}
 
+	/// <summary>
+	/// Checks that a function argument that the function reads twice is evaluated only once.
+	/// </summary>
 	[TestMethod]
 	public void EvaluateFunctionArgumentOnlyOnce()
 	{
@@ -442,6 +526,10 @@ public sealed class EvaluationShould
 		Assert.AreEqual(new DoubleOrString(1.0), context.Variables["n"]);
 	}
 
+	/// <summary>
+	/// Checks that a reference evaluates to the value of its name without the <c>!</c> modifier
+	/// from the context, and an undefined one to null.
+	/// </summary>
 	[TestMethod]
 	[DataRow("$11", 2.0)]
 	[DataRow("$12!", 3.0)]

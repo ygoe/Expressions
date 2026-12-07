@@ -22,12 +22,10 @@ internal static class TestHelpers
 	{
 		Assert.AreEqual(expected, actual);
 		var expectedPositions = expected.TraverseNodes()
-			.Select(n => n.LineCol)
-			.ToList();
+			.Select(n => n.LineCol);
 		var actualPositions = actual.TraverseNodes()
-			.Select(n => n.LineCol)
-			.ToList();
-		CollectionAssert.AreEqual(expectedPositions, actualPositions, "Different node positions.");
+			.Select(n => n.LineCol);
+		Assert.AreSequenceEqual(expectedPositions, actualPositions, "Different node positions.");
 	}
 
 	/// <summary>

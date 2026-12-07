@@ -3,6 +3,9 @@ using static Unclassified.Expressions.UnitTests.TestSupport.TestHelpers;
 
 namespace Unclassified.Expressions.UnitTests.AstNodes;
 
+/// <summary>
+/// Tests the structural equality and the traversal of syntax tree nodes.
+/// </summary>
 [TestClass]
 public sealed class AstNodeShould
 {
@@ -65,6 +68,10 @@ public sealed class AstNodeShould
 		[new VariableNode("", default), 1],
 	];
 
+	/// <summary>
+	/// Checks that nodes of the same type with the same values and children are equal, whatever
+	/// their positions.
+	/// </summary>
 	[TestMethod]
 	[DynamicData(nameof(EqualNodeRows))]
 	public void EqualNodeWithSameStructure(AstNode node, AstNode other)
@@ -74,6 +81,9 @@ public sealed class AstNodeShould
 		Assert.IsTrue(isEqual);
 	}
 
+	/// <summary>
+	/// Checks that nodes are not equal when their types, values, names or children differ.
+	/// </summary>
 	[TestMethod]
 	[DynamicData(nameof(DifferentNodeRows))]
 	public void DifferFromNodeWithOtherStructure(AstNode node, AstNode other)
@@ -83,6 +93,10 @@ public sealed class AstNodeShould
 		Assert.IsFalse(isEqual);
 	}
 
+	/// <summary>
+	/// Checks that the traversal of a parsed tree returns each node before its children, from the
+	/// left child to the right one.
+	/// </summary>
 	[TestMethod]
 	public void TraverseNodesInDepthFirstOrder()
 	{
@@ -99,12 +113,15 @@ public sealed class AstNodeShould
 		Assert.AreEqual(3, ((NumberNode)nodes[5]).Value);
 	}
 
+	/// <summary>
+	/// Checks that the traversal of each node type returns the node itself and all its children.
+	/// </summary>
 	[TestMethod]
 	[DynamicData(nameof(NodeCountRows))]
 	public void TraverseNodeWithAllChildren(AstNode node, int expectedCount)
 	{
-		int count = node.TraverseNodes().Count();
+		var nodes = node.TraverseNodes();
 
-		Assert.AreEqual(expectedCount, count);
+		Assert.HasCount(expectedCount, nodes);
 	}
 }
