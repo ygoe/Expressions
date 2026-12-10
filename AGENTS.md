@@ -156,6 +156,7 @@ dotnet run -c Release --project Unclassified.Expressions.Benchmarks
 - A test where the operation reports to its caller that it did not do what was asked (it throws, or returns `false` from a `Try` method) goes into a second class `XxxShouldFailTo` next to it. Its method name is the attempted operation with the condition that prevents it, completing that sentence (`LexerShouldFailTo.TokenizeUnclosedParenthesis`), not the check that detects it. A type gets an `XxxShouldFailTo` class only when it has such tests.
 - A test where the type declines, ignores, skips or limits something without reporting it shows ordinary behaviour and stays in `XxxShould`, named with the verb of the outcome (`SkipRightOperandOfFalseAnd`). That an error in an operand or argument that is not evaluated does not fail the evaluation is also such a behaviour.
 - Each `[TestMethod]` covers exactly one behaviour. Name it in concise PascalCase that completes the `XxxShould` sentence, without articles unless the name would be misread without them (`ParseNegativeNumber`, not `ParseANegativeNumber`).
+- A behaviour is what the code must do on one input or event, with all its required effects, which a test may check with several assertions. Parts of a test that depend on conditions of their own, which could each be varied and tested apart, belong into tests of their own.
 - A test file mirrors the directory and namespace of the type under test: `Unclassified.Expressions/AstNodes/StringNode.cs` is tested in `Unclassified.Expressions.UnitTests/AstNodes/StringNodeShould.cs`, namespace `Unclassified.Expressions.UnitTests.AstNodes`. Split a large test class into partial class files by domain, like other classes.
 - A type whose tests would make one class too large, or that has tests with a different setup, may have one test class per entry point or domain, named `<Type><Domain>Should`. Tests of the whole pipeline from an input string to its value are named after what they show of the evaluation, e.g. `EvaluationShould`.
 - Variants of one behaviour are `[DataRow]`s of one test method, or `[DynamicData]` where several tests share the rows, not separate methods.
@@ -189,6 +190,7 @@ dotnet run -c Release --project Unclassified.Expressions.Benchmarks
 
 - Feed the code under test its data the way it receives it in operation. Data that arrives by another path can have a different shape or timing, and the test would fail, or pass, for a reason that does not occur in operation.
 - Write expressions as input strings and let the lexer and parser build the tokens and nodes, unless the test is about a single node or token. A node constructed in code can have a shape that the parser never produces.
+- Show the values that the expected result depends on in the test itself, not only as a helper's default. Otherwise a change of the default breaks the test or, worse, lets it pass without checking anything.
 
 ### Shared state
 
